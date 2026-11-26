@@ -27,20 +27,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version-file: ".nvmrc"
+          cache: "yarn"
 
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --frozen-lockfile
 
       - name: ESLint
-        run: npm run lint
+        run: yarn lint
 
       - name: Prettier check
-        run: npm run format:check
+        run: yarn format:check
 
       - name: TypeScript
-        run: npx tsc --noEmit
+        run: yarn typecheck
 
   # ─────────────────────────────────────────────────────────────
   # Job 2: Deploy — SSH into the DigitalOcean droplet.
@@ -99,7 +99,8 @@ jobs:
             fi
 
             echo "==> Installing dependencies"
-            NODE_OPTIONS="--max-old-space-size=512" npm ci
+            # Yarn comes from corepack, which ships with Node, at the version in package.json.
+            NODE_OPTIONS="--max-old-space-size=512" corepack yarn install --frozen-lockfile
 
             echo "==> Generating Prisma client"
             npx prisma generate
@@ -108,10 +109,10 @@ jobs:
             npx prisma migrate deploy
 
             echo "==> Seeding database"
-            npm run seed
+            corepack yarn seed
 
             echo "==> Building for production"
-            NODE_OPTIONS="--max-old-space-size=1536" npm run build
+            NODE_OPTIONS="--max-old-space-size=1536" corepack yarn build
 
             echo "==> Restarting application"
             pm2 restart sshakil --update-env || pm2 start npm --name "sshakil" -- start

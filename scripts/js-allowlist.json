@@ -1,0 +1,8 @@
+{
+  "allowlist": [
+    {
+      "path": "postcss.config.mjs",
+      "reason": "Next.js loads the PostCSS config as JavaScript or JSON only."
+    }
+  ]
+}
