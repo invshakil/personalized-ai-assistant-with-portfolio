@@ -27,7 +27,7 @@ The admin covers property management, business finance, personal money, trips, b
 - **Axios** for the admin client API layer.
 - **`@react-pdf/renderer`** for PDF receipts, reports and exports.
 - **AI provider seam** (`src/services/ai/`), with a Claude adapter (`@anthropic-ai/sdk`).
-- **Tests:** `node:test` through `tsx` (`npm run test`). There is no Jest or Vitest.
+- **Tests:** `node:test` through `tsx` (`yarn test`). There is no Jest or Vitest.
 - **Hosting:** one DigitalOcean droplet with Nginx, PM2 and a local PostgreSQL.
 
 ## The two styling surfaces
@@ -429,7 +429,7 @@ Service folder: `src/services/booking/`. Public API: `/api/booking/*`. Admin API
 Service folders: `src/services/solar/` and `src/services/solis/`. API: `/api/admin/solar/*`.
 
 - **Read-only by design.** The SolisCloud client only pulls telemetry. There are no control or write endpoints. The rule is in AGENTS.md.
-- **Ingestion** (`solis/`): a signed (HMAC-SHA1) API client. `fieldMap.ts` is the one place that knows raw Solis field names (`npm run solis:test` checks them). `sync.ts` upserts a day into `SolisDailyReading`, refreshes today on every run, and backfills missing days oldest first in chunks.
+- **Ingestion** (`solis/`): a signed (HMAC-SHA1) API client. `fieldMap.ts` is the one place that knows raw Solis field names (`yarn solis:test` checks them). `sync.ts` upserts a day into `SolisDailyReading`, refreshes today on every run, and backfills missing days oldest first in chunks.
 - **Tariffs:** effective-dated residential slab rates, billed cumulatively over the month. The maths is `solar/tariff.ts`.
 - **Reports** (`solar/reports.ts`): generation, consumption split by source, grid import and export, battery charge and discharge, would-have-cost against actual, savings, self-sufficiency, CO2 avoided, and the payback tracker. Weather and predicted generation come from Open-Meteo (`weather.ts`).
 - The Solar Reports page is text-first with range presets; each preset is a real API call.
@@ -462,7 +462,7 @@ The one embedded feature today is CSV import categorisation (`services/money/cat
 
 - The model runs in preview only. `commitImport` replays the reviewed map (`mapping.aiCategories`). Precedence is mapped column, then AI suggestion, then the blanket default.
 - `reconcileAssignments` (preview) drops invented categories, kind and direction mismatches, lines nobody asked about, and anything under 0.5 confidence. `validateSuggestionRecord` (commit) re-applies the category rules to the map the client sends back.
-- `npm run eval:categorize` runs golden cases against the real API and reports precision, coverage and cost.
+- `yarn eval:categorize` runs golden cases against the real API and reports precision, coverage and cost.
 
 The roadmap is in [AI_FEATURE_INTEGRATION_PLAN.md](AI_FEATURE_INTEGRATION_PLAN.md).
 
@@ -471,7 +471,7 @@ The roadmap is in [AI_FEATURE_INTEGRATION_PLAN.md](AI_FEATURE_INTEGRATION_PLAN.m
 - **Site Settings** (`/admin/settings`): availability, hero tagline, bio, meta description, CV URL. Saves to `SiteSettings` and shows on the public portfolio.
 - **Appearance:** see "Admin theme tokens".
 - **Form Defaults** (`/admin/settings/defaults`): the stored default for each registered form dropdown. The registry is `src/lib/formDefaults/registry.ts`. A default is `fixed` or `lastUsed`. Defaults apply when a form opens to add, never to edit. A wiring test checks that every registered scope is both seeded and remembered by a form. The design is in [FORM_DEFAULTS_PLAN.md](FORM_DEFAULTS_PLAN.md).
-- **Backups** (`/admin/settings/backup`): `pg_dump` custom-format backups with a frequency and a retention count, plus Backup now. A backup is written locally first, then uploaded to Google Drive if connected (`services/admin/googleDrive.ts`, scope `drive.file`). Retention prunes both. Download streams from Drive when the local copy is gone. Restore is guided, not run from the browser: the dialog shows the `pg_restore` command and the safety steps. `npm run db:restore -- <file-or-directory>` does the same from the command line, with a safety backup first.
+- **Backups** (`/admin/settings/backup`): `pg_dump` custom-format backups with a frequency and a retention count, plus Backup now. A backup is written locally first, then uploaded to Google Drive if connected (`services/admin/googleDrive.ts`, scope `drive.file`). Retention prunes both. Download streams from Drive when the local copy is gone. Restore is guided, not run from the browser: the dialog shows the `pg_restore` command and the safety steps. `yarn db:restore -- <file-or-directory>` does the same from the command line, with a safety backup first.
 - **Solar** and **Booking** settings: see those modules.
 - **AI:** see above.
 
@@ -519,8 +519,8 @@ All values live in `.env.local`, which is not committed. `.env.example` lists ev
 
 ## Local development
 
-- `npm run dev` starts the app. `npm run seed` creates the admin user; `seed:financial`, `seed:money` and `seed:solar` load module data.
-- `npm run test` runs every `*.test.ts` under `src/` with `node:test`. Some suites are integration tests against the development database; they tag their rows and clean up after themselves. `npm run test:money` and `npm run test:booking` run one suite each.
+- `yarn dev` starts the app. `yarn seed` creates the admin user; `seed:financial`, `seed:money` and `seed:solar` load module data.
+- `yarn test` runs every `*.test.ts` under `src/` with `node:test`. Some suites are integration tests against the development database; they tag their rows and clean up after themselves. `yarn test:money` and `yarn test:booking` run one suite each.
 - The local database has no migration baseline, so `prisma migrate dev` fails there. Apply a new migration locally with `scripts/apply-migration.ts`. Production uses `prisma migrate deploy`.
 - `scripts/money.ts` is a command-line front end to the Money services.
 
@@ -528,24 +528,24 @@ All values live in `.env.local`, which is not committed. `.env.example` lists ev
 
 One workflow, `.github/workflows/deploy.yml`, with two jobs.
 
-**Verify** runs on every pull request into `main` and on every push to `main`: `npm ci`, `npm run lint`, `npm run format:check`, `npx tsc --noEmit`, on Node 22. It needs no secrets. It does not run the tests or the build.
+**Verify** runs on every pull request into `main` and on every push to `main`: `yarn install --frozen-lockfile`, `yarn lint`, `yarn format:check`, `yarn typecheck`, on Node 22. It needs no secrets. It does not run the tests or the build.
 
 **Deploy** runs only on a push to `main`, after Verify passes. It opens an SSH session to the droplet and runs, in the app's folder:
 
 1. `git pull origin main`, with up to three attempts.
 2. A swap check. It only warns: the deploy user has no sudo.
-3. `npm ci`
+3. `corepack yarn install --frozen-lockfile`. Corepack ships with Node and runs the Yarn version in `package.json`.
 4. `npx prisma generate`
 5. `npx prisma migrate deploy`
-6. `npm run seed`, which upserts the admin user.
-7. `npm run build`
+6. `corepack yarn seed`, which upserts the admin user.
+7. `corepack yarn build`
 8. `pm2 restart sshakil --update-env`, or `pm2 start` if the process does not exist, then `pm2 save`.
 
 The server's `.env.local` holds every real credential. GitHub holds only the SSH connection details and the deploy path, as repository secrets. Memory limits are set through `NODE_OPTIONS` because the droplet is small.
 
 On the droplet, Nginx proxies the domain to the Next.js process on port 3000, Certbot manages the certificate, PM2 keeps the process running, and PostgreSQL runs locally. The server also needs `pg_dump` and `pg_restore` for backups. One-time server setup (Node 22, Nginx, Certbot, PostgreSQL, PM2, a swap file) is done by hand as root; the swap commands are in the comments of `deploy.yml`.
 
-Local git hooks live in `.githooks/` (`pre-commit`, `pre-push`); `npm install` points git at them.
+The local pre-commit hook is husky running lint-staged: ESLint and Prettier on the staged files. `yarn install` sets it up.
 
 ## Related documents
 

@@ -64,7 +64,7 @@ Every PR reported ready has this section, so Shakil can check the change himself
 
 - **Login:** the local admin login, from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your untracked `.env.local`. Never a production login.
 - **Records:** anything that saves uses only `zz-test-` records, on the local database. See [TESTING.md](TESTING.md#manual-testing).
-- **Speed and loading:** judge them only on a production build (`npm run build`, then `npm start`). `npm run dev` compiles each page on first visit, so it's slow and shows blank moments that production doesn't.
+- **Speed and loading:** judge them only on a production build (`yarn build`, then `yarn start`). `yarn dev` compiles each page on first visit, so it's slow and shows blank moments that production doesn't.
 - **A docs or tooling PR with no change under `src/`** gets terminal steps instead: the commands to run and what they should print.
 - Steps that stay useful go in a new file in [docs/manual-tests/](manual-tests/), in the same PR. [MANUAL_TESTS.md](MANUAL_TESTS.md) has the naming rule and the template.
 
@@ -82,24 +82,28 @@ Never deploy by hand, and never sign in to the droplet to test: see [AGENTS.md](
 
 Run these before you push. The list and the lint rule are in [AGENTS.md](../AGENTS.md#checks-before-a-pr).
 
-| Check     | Run it locally                            | Notes                                                  |
-| --------- | ----------------------------------------- | ------------------------------------------------------ |
-| Lint      | `npm run lint`                            | Fails on errors; see [Lint](#lint)                     |
-| Typecheck | `npx tsc --noEmit`                        | The build skips it, so this is the only type check     |
-| Format    | `npm run format:check`                    | `npm run format` fixes it                              |
-| Tests     | `npm test`                                | Needs the local database; see [TESTING.md](TESTING.md) |
-| Build     | `npm run build`                           |                                                        |
-| Audit     | `npm audit --omit=dev --audit-level=high` | Production dependencies, high and critical             |
+| Check         | Run it locally              | Notes                                                                    |
+| ------------- | --------------------------- | ------------------------------------------------------------------------ |
+| No JavaScript | `yarn check:no-js`          | New or changed `.js`, `.jsx`, `.mjs`, `.cjs` compared with `origin/main` |
+| Docs entries  | `yarn check:docs-entries`   | One file per decision and manual test                                    |
+| Lint          | `yarn lint`                 | Fails on errors; see [Lint](#lint)                                       |
+| Typecheck     | `yarn typecheck`            | The build skips it, so this is the only type check                       |
+| Format        | `yarn format:check`         | `yarn format` fixes it                                                   |
+| Tests         | `yarn heavy-run yarn test`  | Needs the local database; see [TESTING.md](TESTING.md)                   |
+| Build         | `yarn heavy-run yarn build` |                                                                          |
+| Audit         | `yarn audit:high`           | Production dependencies, high and critical                               |
 
-Run the heavy ones at low priority, for example `nice -n 10 npm run build`.
+The heavy ones go through `yarn heavy-run`: see [Local heavy work](../AGENTS.md#local-heavy-work).
+
+The pre-commit hook (husky and lint-staged) runs ESLint with `--fix` and Prettier on the staged files only. It doesn't typecheck or test.
 
 ### Lint
 
-`npm run lint` fails on errors only. **A PR leaves 0 warnings in every file it changes.** CI doesn't check that, so run this before you push:
+`yarn lint` fails on errors only. **A PR leaves 0 warnings in every file it changes.** CI doesn't check that, so run this before you push:
 
 ```sh
 git diff --name-only --diff-filter=d origin/main...HEAD -- '*.ts' '*.tsx' \
-  | xargs npx eslint --max-warnings 0 --no-warn-ignored
+  | xargs yarn eslint --max-warnings 0 --no-warn-ignored
 ```
 
 The warnings left on `main` are listed in [STATUS.md](STATUS.md).
@@ -126,9 +130,9 @@ logger.error("booking", "Calendar event could not be created", { bookingId });
 
 ## Dependencies
 
-- Add and upgrade packages with `npm install <package>`, and commit `package-lock.json` with it.
+- Yarn 1 is the package manager, at the version in `packageManager`, on Node 22 (`.nvmrc`). Add and upgrade packages with `yarn add <package>`, and commit `yarn.lock` with it. Never commit a `package-lock.json`.
 - `next`, `eslint-config-next`, `react` and `react-dom` are pinned to exact versions. A framework upgrade is a PR of its own.
-- A security fix for a transitive package goes in `overrides` in `package.json`, and only when upgrading its parent doesn't fix it.
+- A security fix for a transitive package goes in `resolutions` in `package.json`, and only when upgrading its parent doesn't fix it.
 - After any dependency change, run the audit and the build.
 
 ## Commit messages
