@@ -1,8 +1,10 @@
 import { Box, Button, Card, Chip, IconButton, Tooltip, Typography } from "@mui/material";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { BadgePercent, Pencil, Plus, Trash2 } from "lucide-react";
 import { fmt } from "../../format";
 import type { ObligationDirection, ObligationRow } from "@/types";
-import NumberField from "@/components/admin/NumberField";
+import type { DiscountControls } from "../types";
+import InlineAmountForm from "./InlineAmountForm";
+import ObligationDiscountForm from "./ObligationDiscountForm";
 
 const DIR_LABEL: Record<ObligationDirection, string> = {
   OWED_BY_ME: "I owe them",
@@ -26,6 +28,7 @@ interface Props {
   onEditAmountChange: (value: string) => void;
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
+  discount: DiscountControls;
 }
 
 export default function ObligationCard({
@@ -45,6 +48,7 @@ export default function ObligationCard({
   onEditAmountChange,
   onSaveObligation,
   onDeleteObligation,
+  discount,
 }: Props) {
   return (
     <Card sx={{ bgcolor: "background.default", p: 1.5, mb: 1 }}>
@@ -60,6 +64,7 @@ export default function ObligationCard({
           <Typography variant="caption" color="text.secondary">
             {DIR_LABEL[o.direction]} · {fmt(o.amount)}
             {o.type === "RECURRING" && o.frequency ? ` / ${o.frequency}` : ""}
+            {o.totalDiscounted > 0 ? ` · ${fmt(o.totalDiscounted)} discounted` : ""}
           </Typography>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -88,64 +93,46 @@ export default function ObligationCard({
         </Box>
       </Box>
 
-      {isEditing && (
-        <Box sx={{ display: "flex", gap: 1, mt: 1.5, alignItems: "center" }}>
-          <NumberField
-            autoFocus
-            label="Amount (৳)"
-            size="small"
-            sx={{ width: 150 }}
-            value={editAmount}
-            onChange={onEditAmountChange}
-          />
-          <Button
-            size="small"
-            variant="contained"
-            onClick={() => onSaveObligation(o)}
-            disabled={editSaving || !editAmount}
-          >
-            {editSaving ? "Saving…" : "Save"}
-          </Button>
-          <Button size="small" color="inherit" onClick={onCancelEdit}>
-            Cancel
-          </Button>
-        </Box>
-      )}
-
-      {o.type === "LOAN" &&
-        !isEditing &&
-        (isAddingDue ? (
-          <Box sx={{ display: "flex", gap: 1, mt: 1.5, alignItems: "center" }}>
-            <NumberField
-              autoFocus
-              label="Add amount (৳)"
-              size="small"
-              sx={{ width: 150 }}
-              value={addDueAmount}
-              onChange={onAddDueAmountChange}
-            />
-            <Button
-              size="small"
-              variant="contained"
-              onClick={() => onAddToDue(o)}
-              disabled={addDueSaving || !addDueAmount}
-            >
-              {addDueSaving ? "Adding…" : "Add"}
-            </Button>
-            <Button size="small" color="inherit" onClick={onCancelAddDue}>
-              Cancel
-            </Button>
-          </Box>
-        ) : (
-          <Button
-            size="small"
-            startIcon={<Plus size={14} />}
-            sx={{ mt: 1 }}
-            onClick={() => onStartAddDue(o.id)}
-          >
+      {isEditing ? (
+        <InlineAmountForm
+          label="Amount (৳)"
+          value={editAmount}
+          onChange={onEditAmountChange}
+          saving={editSaving}
+          saveLabel="Save"
+          savingLabel="Saving…"
+          onSave={() => onSaveObligation(o)}
+          onCancel={onCancelEdit}
+        />
+      ) : o.type !== "LOAN" ? null : isAddingDue ? (
+        <InlineAmountForm
+          label="Add amount (৳)"
+          value={addDueAmount}
+          onChange={onAddDueAmountChange}
+          saving={addDueSaving}
+          saveLabel="Add"
+          savingLabel="Adding…"
+          onSave={() => onAddToDue(o)}
+          onCancel={onCancelAddDue}
+        />
+      ) : discount.openId === o.id ? (
+        <ObligationDiscountForm obligation={o} discount={discount} />
+      ) : (
+        <Box sx={{ display: "flex", gap: 1, mt: 1, flexWrap: "wrap" }}>
+          <Button size="small" startIcon={<Plus size={14} />} onClick={() => onStartAddDue(o.id)}>
             {o.direction === "OWED_BY_ME" ? "Add to due (new purchase)" : "Lend more"}
           </Button>
-        ))}
+          {o.outstanding > 0 && (
+            <Button
+              size="small"
+              startIcon={<BadgePercent size={14} />}
+              onClick={() => discount.onStart(o)}
+            >
+              Apply discount
+            </Button>
+          )}
+        </Box>
+      )}
     </Card>
   );
 }

@@ -25,7 +25,7 @@ Every planned module except Renovation is built and deployed. The site runs on t
 | Overview          | `/admin`                                                         | `src/services/admin/overview.ts`             | Live cross-domain snapshot and AI spend                                                                                                                |
 | Property          | `/admin/property`                                                | `src/services/property/`                     | Units, tenants, payments, expenses, services, payees, service types, settings, one-off charges, vouchers, rent changes, documents, PDF receipts        |
 | Financial Tracker | `/admin/finance`                                                 | `src/services/finance/`                      | Earnings, salaries, expenses, subscriptions with rate changes and overrides, client and employee profiles, conversion and exchange, CSV and PDF export |
-| Money Manager     | `/admin/money`                                                   | `src/services/money/`                        | Ledger, accounts, account types, people and loans, categories with merge, CSV import with AI categories, transfers with fees, ledger export            |
+| Money Manager     | `/admin/money`                                                   | `src/services/money/`                        | Ledger, accounts, account types, people, loans and discounts, categories with merge, CSV import with AI categories, transfers with fees, PDF exports   |
 | Trips             | `/admin/trips`, public `/trips/<slug>`                           | `src/services/trips/`                        | Group trips: participants, split ledger, settlements, who owes whom, trip wallet, public cost guide                                                    |
 | Bookings          | `/admin/bookings`, `/admin/settings/booking`, public form on `/` | `src/services/booking/`                      | Google Calendar and Meet, Turnstile, honeypot, rate limit                                                                                              |
 | Solar             | `/admin/reports/solar`, `/admin/settings/solar`                  | `src/services/solar/`, `src/services/solis/` | Read-only SolisCloud telemetry, slab tariffs, payback, weather                                                                                         |
@@ -100,7 +100,7 @@ A backlog list, not a plan. Limits: 300 lines for a page or orchestrator (`*Page
 
 | File                                                      | Lines |
 | --------------------------------------------------------- | ----- |
-| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 285   |
+| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 231   |
 | `hooks/useSpeechRecognition.ts`                           | 223   |
 | `app/(admin)/admin/ai-assistant/hooks/useChatStream.ts`   | 208   |
 
@@ -121,9 +121,9 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `app/(admin)/admin/property/components/MoveTenantFields.tsx`                 | 179   |
 | `app/(admin)/admin/property/units/[id]/components/FutureTenantCard.tsx`      | 161   |
 | `components/portfolio/Contact.tsx`                                           | 152   |
-| `app/(admin)/admin/money/people/components/ObligationCard.tsx`               | 151   |
 | `app/(admin)/admin/trips/[id]/components/TripExpensesTable.tsx`              | 148   |
 | `components/portfolio/Projects.tsx`                                          | 141   |
+| `app/(admin)/admin/money/people/components/ObligationCard.tsx`               | 138   |
 | `app/(admin)/admin/property/components/AddTenantDrawer.tsx`                  | 138   |
 | `app/(admin)/admin/property/units/[id]/components/CurrentTenantCard.tsx`     | 135   |
 | `app/(admin)/admin/trips/[id]/components/SettlementDrawer.tsx`               | 131   |
@@ -139,7 +139,6 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `components/portfolio/Hero.tsx`                                              | 118   |
 | `app/(admin)/admin/property/payments/components/EditTransactionDrawer.tsx`   | 115   |
 | `app/(admin)/admin/property/dashboard/components/YearlyTrendCard.tsx`        | 112   |
-| `app/(admin)/admin/money/people/components/PersonDetailContent.tsx`          | 112   |
 | `app/(admin)/admin/property/units/[id]/components/AddFutureTenantFields.tsx` | 111   |
 | `app/(admin)/admin/property/expenses/components/ExpenseFiltersBar.tsx`       | 109   |
 | `app/(admin)/admin/finance/payments/components/PaymentTableRow.tsx`          | 109   |

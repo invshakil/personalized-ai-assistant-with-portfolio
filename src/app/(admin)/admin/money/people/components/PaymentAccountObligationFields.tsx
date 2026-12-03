@@ -1,4 +1,5 @@
 import { FormControl, InputLabel, MenuItem, Select } from "@mui/material";
+import NumberField from "@/components/admin/NumberField";
 import AccountTypeAccountSelect from "@/components/admin/AccountTypeAccountSelect";
 import type { AccountSelection } from "@/lib/accountPicker";
 import { fmt } from "../../format";
@@ -11,6 +12,9 @@ interface Props {
   obligations: ObligationRow[];
   onAccountChange: (sel: AccountSelection) => void;
   onObligationChange: (obligationId: string) => void;
+  /** Discount on the chosen loan, given with the payment. Shown only once a loan is picked. */
+  discount: string;
+  onDiscountChange: (discount: string) => void;
 }
 
 export default function PaymentAccountObligationFields({
@@ -20,7 +24,10 @@ export default function PaymentAccountObligationFields({
   obligations,
   onAccountChange,
   onObligationChange,
+  discount,
+  onDiscountChange,
 }: Props) {
+  const loan = obligations.find((o) => o.id === obligationId && o.type === "LOAN");
   return (
     <>
       <AccountTypeAccountSelect
@@ -45,6 +52,17 @@ export default function PaymentAccountObligationFields({
           ))}
         </Select>
       </FormControl>
+      {loan && (
+        <NumberField
+          label="Discount (৳)"
+          size="small"
+          min={0}
+          sx={{ width: 150 }}
+          value={discount}
+          onChange={onDiscountChange}
+          helperText={`${fmt(loan.outstanding)} left before this payment`}
+        />
+      )}
     </>
   );
 }

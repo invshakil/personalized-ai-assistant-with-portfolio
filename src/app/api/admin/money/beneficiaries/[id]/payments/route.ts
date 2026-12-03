@@ -27,6 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       description: body.description ?? null,
       notes: body.notes ?? null,
       fee: body.fee == null || body.fee === "" ? undefined : Number(body.fee),
+      discount: body.discount == null || body.discount === "" ? null : Number(body.discount),
     });
     return Response.json({ data }, { status: 201 });
   } catch (e) {

@@ -3,13 +3,20 @@
 //   outstanding balance). A loan's direction says who owes whom:
 //     OWED_BY_ME  → I borrowed; my repayments are DEBIT entries (money out)
 //     OWED_TO_ME  → I lent;    their repayments are CREDIT entries (money in)
-//   outstanding = principal − Σ(repayment entries in the matching direction).
+//   outstanding = principal − Σ(repayment entries in the matching direction)
+//                 − Σ(discounts; see discounts.ts — no money moves for those).
 //   Payments are plain ledger entries tagged with beneficiaryId (+ obligationId).
 import { db } from "@/lib/db";
 import { ObligationDirection, ObligationStatus, ObligationType } from "@prisma/client";
 import { toNum, toIso } from "./_serializers";
 import { ensureCategory } from "./categories";
 import { getEntries, createEntry } from "./entries";
+import {
+  applyDiscount,
+  getDiscounts,
+  loanOutstanding,
+  obligationDiscountTotals,
+} from "./discounts";
 import type { BeneficiaryDetail, BeneficiaryRow, ObligationRow } from "@/types";
 
 /** Map of obligationId → { debit, credit } summed across tagged ledger entries. */
@@ -34,11 +41,12 @@ function obligationOutstanding(
   type: ObligationType,
   direction: ObligationDirection,
   principal: number,
-  flow: { debit: number; credit: number } | undefined
+  flow: { debit: number; credit: number } | undefined,
+  discounted: number
 ): { totalPaid: number; outstanding: number } {
   const repaid = direction === "OWED_BY_ME" ? (flow?.debit ?? 0) : (flow?.credit ?? 0);
   if (type === "RECURRING") return { totalPaid: repaid, outstanding: 0 };
-  return { totalPaid: repaid, outstanding: principal - repaid };
+  return { totalPaid: repaid, outstanding: loanOutstanding(principal, repaid, discounted) };
 }
 
 type ObligationRecord = {
@@ -56,14 +64,17 @@ type ObligationRecord = {
 
 function serializeObligation(
   o: ObligationRecord,
-  flows: Map<string, { debit: number; credit: number }>
+  flows: Map<string, { debit: number; credit: number }>,
+  discounts: Map<string, number>
 ): ObligationRow {
   const principal = toNum(o.amount);
+  const totalDiscounted = discounts.get(o.id) ?? 0;
   const { totalPaid, outstanding } = obligationOutstanding(
     o.type,
     o.direction,
     principal,
-    flows.get(o.id)
+    flows.get(o.id),
+    totalDiscounted
   );
   return {
     id: o.id,
@@ -77,17 +88,19 @@ function serializeObligation(
     status: o.status,
     notes: o.notes,
     totalPaid,
+    totalDiscounted,
     outstanding,
   };
 }
 
 export async function getBeneficiaries(): Promise<BeneficiaryRow[]> {
-  const [beneficiaries, flows, paidByBen] = await Promise.all([
+  const [beneficiaries, flows, discounts, paidByBen] = await Promise.all([
     db.beneficiary.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       include: { obligations: true },
     }),
     obligationFlows(),
+    obligationDiscountTotals(),
     db.moneyEntry.groupBy({
       by: ["beneficiaryId"],
       where: { beneficiaryId: { not: null }, direction: "DEBIT" },
@@ -108,7 +121,8 @@ export async function getBeneficiaries(): Promise<BeneficiaryRow[]> {
         o.type,
         o.direction,
         toNum(o.amount),
-        flows.get(o.id)
+        flows.get(o.id),
+        discounts.get(o.id) ?? 0
       );
       // outstanding may be negative (overpaid); keep the sign so it spills over.
       if (o.direction === "OWED_BY_ME") owedByMe += outstanding;
@@ -138,9 +152,13 @@ export async function getBeneficiaryDetail(id: string): Promise<BeneficiaryDetai
   });
   if (!b) return null;
 
-  const flows = await obligationFlows();
-  const obligations = b.obligations.map((o) => serializeObligation(o, flows));
-  const payments = await getEntries({ beneficiaryId: id });
+  const [flows, discountTotals, payments, discounts] = await Promise.all([
+    obligationFlows(),
+    obligationDiscountTotals(),
+    getEntries({ beneficiaryId: id }),
+    getDiscounts(id),
+  ]);
+  const obligations = b.obligations.map((o) => serializeObligation(o, flows, discountTotals));
 
   // Net across same-direction loans (an overpaid loan offsets the others), then
   // clamp once — mirrors getBeneficiaries so list and detail totals agree.
@@ -173,6 +191,7 @@ export async function getBeneficiaryDetail(id: string): Promise<BeneficiaryDetai
     outstandingToMe: owedToMe,
     obligations,
     payments,
+    discounts,
   };
 }
 
@@ -306,10 +325,20 @@ export interface RecordPaymentInput {
   notes?: string | null;
   /** Fee the source account charges for the payment — a linked expense on the same account. */
   fee?: number | null;
+  /**
+   * Discount on the loan given together with this payment (needs obligationId).
+   * Checked against what is left after the payment, so paying 500 of a 1000 due
+   * with a 500 discount closes it. Saved in the same transaction as the payment.
+   */
+  discount?: number | null;
 }
 
 export async function recordPayment(input: RecordPaymentInput) {
   const direction = input.direction ?? "DEBIT";
+  const discount = input.discount ?? 0;
+  if (discount !== 0 && !input.obligationId) {
+    throw new Error("Pick the loan or due the discount comes off");
+  }
 
   // Delegate to createEntry so the entry inherits the account's currency + the
   // captured fxRate (and amount validation), and returns a full MoneyEntryRow —
@@ -326,7 +355,7 @@ export async function recordPayment(input: RecordPaymentInput) {
         tx
       ));
 
-    return createEntry(
+    const entry = await createEntry(
       {
         date: input.date,
         direction,
@@ -341,5 +370,20 @@ export async function recordPayment(input: RecordPaymentInput) {
       },
       tx
     );
+
+    if (discount !== 0 && input.obligationId) {
+      await applyDiscount(
+        {
+          beneficiaryId: input.beneficiaryId,
+          obligationId: input.obligationId,
+          amount: discount,
+          date: input.date,
+          notes: "Given with a payment",
+          paymentEntryId: entry.id,
+        },
+        tx
+      );
+    }
+    return entry;
   });
 }
