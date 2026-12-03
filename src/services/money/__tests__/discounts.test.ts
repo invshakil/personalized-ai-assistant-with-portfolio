@@ -253,3 +253,22 @@ test("two discounts at once can't both fit into the same balance", async () => {
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   assert.equal(await left(due), 0);
 });
+
+test("two payments with discounts on one loan at once both go through", async () => {
+  const due = await newDue(1000);
+  const pay = () =>
+    recordPayment({
+      beneficiaryId: benId,
+      amount: 200,
+      date: "2026-11-13",
+      obligationId: due,
+      accountId: accId,
+      discount: 300,
+    });
+  const results = await Promise.allSettled([pay(), pay()]);
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ["fulfilled", "fulfilled"]
+  );
+  assert.equal(await left(due), 0);
+});

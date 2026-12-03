@@ -347,6 +347,12 @@ export async function recordPayment(input: RecordPaymentInput) {
   // Atomic: the find-or-created category and the entry commit together, so a
   // rejected entry cannot leave a brand-new empty category behind.
   return db.$transaction(async (tx) => {
+    // Lock the loan before the payment row is written: inserting the payment takes
+    // a shared lock on the loan (FK), so locking it only later, in applyDiscount,
+    // would let two payments-with-discount deadlock each other.
+    if (discount !== 0 && input.obligationId) {
+      await tx.$queryRaw`SELECT "id" FROM "BeneficiaryObligation" WHERE "id" = ${input.obligationId} FOR UPDATE`;
+    }
     const categoryId =
       input.categoryId ??
       (await ensureCategory(
