@@ -16,6 +16,7 @@ import {
   getDiscounts,
   loanOutstanding,
   obligationDiscountTotals,
+  toPaisa,
 } from "./discounts";
 import type { BeneficiaryDetail, BeneficiaryRow, ObligationRow } from "@/types";
 
@@ -128,8 +129,8 @@ export async function getBeneficiaries(): Promise<BeneficiaryRow[]> {
       if (o.direction === "OWED_BY_ME") owedByMe += outstanding;
       else owedToMe += outstanding;
     }
-    owedByMe = Math.max(0, owedByMe);
-    owedToMe = Math.max(0, owedToMe);
+    owedByMe = Math.max(0, toPaisa(owedByMe));
+    owedToMe = Math.max(0, toPaisa(owedToMe));
     return {
       id: b.id,
       name: b.name,
@@ -162,18 +163,17 @@ export async function getBeneficiaryDetail(id: string): Promise<BeneficiaryDetai
 
   // Net across same-direction loans (an overpaid loan offsets the others), then
   // clamp once — mirrors getBeneficiaries so list and detail totals agree.
-  const owedByMe = Math.max(
-    0,
-    obligations
-      .filter((o) => o.type === "LOAN" && o.status === "ACTIVE" && o.direction === "OWED_BY_ME")
-      .reduce((s, o) => s + o.outstanding, 0)
-  );
-  const owedToMe = Math.max(
-    0,
-    obligations
-      .filter((o) => o.type === "LOAN" && o.status === "ACTIVE" && o.direction === "OWED_TO_ME")
-      .reduce((s, o) => s + o.outstanding, 0)
-  );
+  const owed = (direction: ObligationDirection) =>
+    Math.max(
+      0,
+      toPaisa(
+        obligations
+          .filter((o) => o.type === "LOAN" && o.status === "ACTIVE" && o.direction === direction)
+          .reduce((s, o) => s + o.outstanding, 0)
+      )
+    );
+  const owedByMe = owed("OWED_BY_ME");
+  const owedToMe = owed("OWED_TO_ME");
   const totalPaid = payments
     .filter((p) => p.direction === "DEBIT")
     .reduce((s, p) => s + p.amount, 0);

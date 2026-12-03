@@ -22,9 +22,14 @@ export function discountProblem(amount: number, outstanding: number): string | n
   return null;
 }
 
-/** Pure: a loan's balance after repayments and discounts (negative = overpaid). */
+/** Round to the paisa: amounts are Decimal(12,2), but JS subtraction leaves float dust. */
+export function toPaisa(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Pure: a loan's balance after repayments and discounts, to the paisa (negative = overpaid). */
 export function loanOutstanding(principal: number, repaid: number, discounted: number): number {
-  return principal - repaid - discounted;
+  return toPaisa(principal - repaid - discounted);
 }
 
 /** Map of obligationId → Σ discount amount. */
@@ -81,11 +86,16 @@ export interface ApplyDiscountInput {
  * Take `amount` off a loan's balance. Only a loan of this person can be
  * discounted, and never by more than is left on it. Pass the transaction client
  * when the discount is saved together with a payment, so the payment counts.
+ * The loan row is locked while the balance is checked and the discount saved,
+ * so two discounts at once can't both fit into the same balance.
  */
 export async function applyDiscount(
   input: ApplyDiscountInput,
   client: DbClient = db
 ): Promise<ObligationDiscountRow> {
+  if (client === db) return db.$transaction((tx) => applyDiscount(input, tx));
+
+  await client.$queryRaw`SELECT "id" FROM "BeneficiaryObligation" WHERE "id" = ${input.obligationId} FOR UPDATE`;
   const loan = await client.beneficiaryObligation.findUnique({
     where: { id: input.obligationId },
     select: { beneficiaryId: true, type: true, direction: true, amount: true },

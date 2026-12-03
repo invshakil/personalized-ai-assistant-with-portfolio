@@ -108,9 +108,8 @@ export interface PaymentPayload {
   description?: string | null;
   notes?: string | null;
   /** Fee the account charges for the payment — booked as a separate linked expense. */
-  fee?:
-    | number
-    | null; /** Discount on the chosen loan, given with this payment (no money moves for it). */
+  fee?: number | null;
+  /** Discount on the chosen loan, given with this payment (no money moves for it). */
   discount?: number | null;
 }
 

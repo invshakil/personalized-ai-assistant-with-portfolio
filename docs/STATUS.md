@@ -100,7 +100,7 @@ A backlog list, not a plan. Limits: 300 lines for a page or orchestrator (`*Page
 
 | File                                                      | Lines |
 | --------------------------------------------------------- | ----- |
-| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 231   |
+| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 232   |
 | `hooks/useSpeechRecognition.ts`                           | 223   |
 | `app/(admin)/admin/ai-assistant/hooks/useChatStream.ts`   | 208   |
 

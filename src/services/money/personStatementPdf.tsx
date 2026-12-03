@@ -12,6 +12,7 @@ const KIND_LABEL: Record<StatementLineKind, string> = {
   PAID: "I paid",
   RECEIVED: "They paid me",
   DISCOUNT: "Discount",
+  FORGIVEN: "Forgiven",
 };
 
 export async function renderPersonStatementPdf(input: {
@@ -31,7 +32,12 @@ export async function renderPersonStatementPdf(input: {
       label: `They paid me (${r.currency})`,
       value: pdfAmount(r.amount, r.currency),
     })),
-    ...(t.discounted > 0 ? [{ label: "Discounts", value: pdfAmount(t.discounted) }] : []),
+    ...(t.discounted > 0
+      ? [{ label: "Discounts on what I owe", value: pdfAmount(t.discounted) }]
+      : []),
+    ...(t.forgiven > 0
+      ? [{ label: "Forgiven of what they owe", value: pdfAmount(t.forgiven) }]
+      : []),
     { label: "I still owe them", value: pdfAmount(t.stillOwedByMe) },
     ...(t.stillOwedToMe > 0
       ? [{ label: "They still owe me", value: pdfAmount(t.stillOwedToMe) }]

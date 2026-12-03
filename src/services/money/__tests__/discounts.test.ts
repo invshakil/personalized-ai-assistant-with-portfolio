@@ -15,6 +15,7 @@ import {
   getBeneficiaries,
   getBeneficiaryDetail,
   recordPayment,
+  updateEntry,
 } from "@/services/money";
 import { db } from "@/lib/db";
 
@@ -179,4 +180,76 @@ test("removing a discount puts the balance back, and the person's total follows"
   await assert.rejects(deleteDiscount(`${TAG}-someone-else`, d.id), /not found/);
   await deleteDiscount(benId, d.id);
   assert.equal(await left(due), 800);
+});
+
+test("cents that add up exactly leave nothing on the loan", async () => {
+  const due = await newDue(1000);
+  await recordPayment({
+    beneficiaryId: benId,
+    amount: 666.66,
+    date: "2026-11-09",
+    obligationId: due,
+    accountId: accId,
+    discount: 333.34,
+  });
+  assert.equal(await left(due), 0);
+  await assert.rejects(
+    applyDiscount({ beneficiaryId: benId, obligationId: due, amount: 0.01, date: "2026-11-09" }),
+    /Nothing is left/
+  );
+});
+
+test("a debt they owe me can be partly forgiven; list and detail agree", async () => {
+  const lent = await createObligation({
+    beneficiaryId: benId,
+    type: "LOAN",
+    direction: "OWED_TO_ME",
+    amount: 2000,
+    startDate: "2026-10-01",
+  });
+  await recordPayment({
+    beneficiaryId: benId,
+    amount: 1500,
+    date: "2026-11-10",
+    direction: "CREDIT",
+    obligationId: lent.id,
+    accountId: accId,
+    discount: 300,
+  });
+  assert.equal(await left(lent.id), 200);
+
+  const detail = await getBeneficiaryDetail(benId);
+  const row = (await getBeneficiaries()).find((b) => b.id === benId);
+  assert.equal(row?.outstandingToMe, detail?.outstandingToMe);
+  assert.equal(row?.outstandingByMe, detail?.outstandingByMe);
+  assert.equal(detail?.outstandingToMe, 200);
+});
+
+test("a payment carrying a discount can't be moved to another loan", async () => {
+  const due = await newDue(1000);
+  const other = await newDue(1000);
+  const entry = await recordPayment({
+    beneficiaryId: benId,
+    amount: 600,
+    date: "2026-11-11",
+    obligationId: due,
+    accountId: accId,
+    discount: 400,
+  });
+  await assert.rejects(updateEntry(entry.id, { obligationId: other }), /discount given with it/);
+  await assert.rejects(updateEntry(entry.id, { beneficiaryId: null }), /discount given with it/);
+  // Editing anything else, or "changing" to the same loan, still works.
+  await updateEntry(entry.id, { notes: "zz-test note", obligationId: due });
+  assert.equal(await left(due), 0);
+  assert.equal(await left(other), 1000);
+});
+
+test("two discounts at once can't both fit into the same balance", async () => {
+  const due = await newDue(500);
+  const results = await Promise.allSettled([
+    applyDiscount({ beneficiaryId: benId, obligationId: due, amount: 500, date: "2026-11-12" }),
+    applyDiscount({ beneficiaryId: benId, obligationId: due, amount: 500, date: "2026-11-12" }),
+  ]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(await left(due), 0);
 });

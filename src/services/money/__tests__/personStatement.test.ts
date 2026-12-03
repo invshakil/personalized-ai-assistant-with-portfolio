@@ -140,3 +140,48 @@ test("a discount must be positive and no more than what is left", () => {
   assert.match(discountProblem(1, 0) ?? "", /Nothing is left/);
   assert.match(discountProblem(1, -200) ?? "", /Nothing is left/);
 });
+
+test("a balance is rounded to the paisa, so a full discount leaves exactly 0", () => {
+  assert.equal(loanOutstanding(1000, 666.66, 333.34), 0);
+  assert.equal(loanOutstanding(1000, 700.3, 0), 299.7);
+});
+
+test("same-day payments keep the order they were entered in", () => {
+  // Newest first, as getEntries returns them: p2 was entered after p1.
+  const lines = personStatementLines({
+    obligations: [],
+    discounts: [],
+    payments: [
+      payment({ id: "p2", amount: 20, date: "2026-11-04T00:00:00.000Z" }),
+      payment({ id: "p1", amount: 10, date: "2026-11-04T00:00:00.000Z" }),
+    ],
+  });
+  assert.deepEqual(
+    lines.map((l) => l.amount),
+    [10, 20]
+  );
+});
+
+test("a discount on money they owe me is 'forgiven', totalled apart from discounts", () => {
+  const lent: ObligationRow = { ...LOAN, id: "lent1", direction: "OWED_TO_ME" };
+  const detail = {
+    obligations: [LOAN, lent],
+    payments: [],
+    discounts: [
+      { ...DISCOUNT, id: "d2", obligationId: "lent1", amount: 300 },
+      { ...DISCOUNT, id: "d1", amount: 500 },
+    ],
+    outstandingByMe: 0,
+    outstandingToMe: 700,
+  };
+  const lines = personStatementLines(detail);
+  assert.deepEqual(lines.map((l) => l.kind).sort(), ["DISCOUNT", "FORGIVEN"]);
+  assert.equal(
+    lines.find((l) => l.kind === "FORGIVEN")?.details,
+    "Loan from 2026-10-01 · closing the tab"
+  );
+  const t = personStatementTotals(lines, detail);
+  assert.equal(t.discounted, 500);
+  assert.equal(t.forgiven, 300);
+  assert.equal(t.stillOwedToMe, 700);
+});

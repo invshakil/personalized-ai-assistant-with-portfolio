@@ -32,6 +32,7 @@ interface Props {
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
   discount: DiscountControls;
+  statementUrl: string;
   detailError: string | null;
   onClose: () => void;
 }

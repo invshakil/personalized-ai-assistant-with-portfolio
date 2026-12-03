@@ -8,7 +8,8 @@ import type {
   ObligationRow,
 } from "@/types";
 
-export type StatementLineKind = "PAID" | "RECEIVED" | "DISCOUNT";
+/** DISCOUNT: they let go of part of what I owe. FORGIVEN: I let go of part of what they owe. */
+export type StatementLineKind = "PAID" | "RECEIVED" | "DISCOUNT" | "FORGIVEN";
 
 export interface StatementLine {
   date: string; // ISO
@@ -24,8 +25,10 @@ export interface StatementTotals {
   paid: { currency: string; amount: number }[];
   /** Σ they paid me, per currency (BDT first). */
   received: { currency: string; amount: number }[];
-  /** Σ discounts, in BDT like the loans. */
+  /** Σ discounts on what I owe them, in BDT like the loans. */
   discounted: number;
+  /** Σ of what they owed me that I forgave, in BDT. */
+  forgiven: number;
   /** What I still owe them, and what they still owe me (BDT). */
   stillOwedByMe: number;
   stillOwedToMe: number;
@@ -58,15 +61,17 @@ function discountDetails(d: ObligationDiscountRow, loans: Map<string, Obligation
 
 /**
  * Payments and discounts in one list, oldest first. On the same day a payment
- * comes before the discount given with it. Transfers are never tagged to a
- * person, so only DEBIT (I paid) and CREDIT (they paid) entries appear.
+ * comes before the discount given with it, and same-day rows keep the order they
+ * were entered in (inputs arrive newest first, so they are reversed before the
+ * stable sort). Transfers are never tagged to a person, so only DEBIT (I paid)
+ * and CREDIT (they paid) entries appear.
  */
 export function personStatementLines(
   detail: Pick<BeneficiaryDetail, "payments" | "discounts" | "obligations">
 ): StatementLine[] {
   const loans = new Map(detail.obligations.map((o) => [o.id, o]));
   const lines: StatementLine[] = [];
-  for (const p of detail.payments) {
+  for (const p of [...detail.payments].reverse()) {
     if (p.direction === "TRANSFER") continue;
     lines.push({
       date: p.date,
@@ -77,27 +82,35 @@ export function personStatementLines(
       currency: p.currency,
     });
   }
-  for (const d of detail.discounts) {
+  for (const d of [...detail.discounts].reverse()) {
     lines.push({
       date: d.date,
-      kind: "DISCOUNT",
+      kind: loans.get(d.obligationId)?.direction === "OWED_TO_ME" ? "FORGIVEN" : "DISCOUNT",
       account: null,
       details: discountDetails(d, loans),
       amount: d.amount,
       currency: "BDT",
     });
   }
-  const order: Record<StatementLineKind, number> = { PAID: 0, RECEIVED: 0, DISCOUNT: 1 };
+  const order: Record<StatementLineKind, number> = {
+    PAID: 0,
+    RECEIVED: 0,
+    DISCOUNT: 1,
+    FORGIVEN: 1,
+  };
   return lines.sort(
     (a, b) => day(a.date).localeCompare(day(b.date)) || order[a.kind] - order[b.kind]
   );
 }
 
+const sum = (lines: StatementLine[]) =>
+  Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+
 function byCurrency(lines: StatementLine[]): { currency: string; amount: number }[] {
   const m = new Map<string, number>();
   for (const l of lines) m.set(l.currency, (m.get(l.currency) ?? 0) + l.amount);
   return [...m.entries()]
-    .map(([currency, amount]) => ({ currency, amount }))
+    .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
     .sort((a, b) =>
       a.currency === "BDT" ? -1 : b.currency === "BDT" ? 1 : a.currency.localeCompare(b.currency)
     );
@@ -111,7 +124,8 @@ export function personStatementTotals(
   return {
     paid: byCurrency(lines.filter((l) => l.kind === "PAID")),
     received: byCurrency(lines.filter((l) => l.kind === "RECEIVED")),
-    discounted: lines.filter((l) => l.kind === "DISCOUNT").reduce((s, l) => s + l.amount, 0),
+    discounted: sum(lines.filter((l) => l.kind === "DISCOUNT")),
+    forgiven: sum(lines.filter((l) => l.kind === "FORGIVEN")),
     stillOwedByMe: detail.outstandingByMe,
     stillOwedToMe: detail.outstandingToMe,
   };

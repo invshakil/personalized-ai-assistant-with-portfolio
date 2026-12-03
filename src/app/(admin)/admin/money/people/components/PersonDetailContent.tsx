@@ -1,5 +1,4 @@
 import { Divider, Typography } from "@mui/material";
-import { moneyApi } from "@/lib/api/money";
 import { fmt } from "../../format";
 import type { BeneficiaryDetail, MoneyAccountRow, ObligationRow } from "@/types";
 import PersonObligationsSection from "./PersonObligationsSection";
@@ -33,6 +32,8 @@ interface Props {
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
   discount: DiscountControls;
+  /** Where the person's payment statement PDF downloads from. */
+  statementUrl: string;
   detailError: string | null;
   onClose: () => void;
 }
@@ -72,7 +73,7 @@ export default function PersonDetailContent({ detail, accounts, onClose, ...rest
     payments: detail.payments,
     discounts: detail.discounts,
     onDeleteDiscount: rest.discount.onDelete,
-    statementUrl: moneyApi.personStatementUrl(detail.id),
+    statementUrl: rest.statementUrl,
     onClose,
   };
 

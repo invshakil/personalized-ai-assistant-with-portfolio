@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { withApiError } from "@/lib/apiRoute";
 import { getBeneficiaryDetail } from "@/services/money";
 import { renderPersonStatementPdf } from "@/services/money/personStatementPdf";
+import { MAX_PDF_ROWS } from "@/services/money/ledgerExportPdf";
 import { isCrossSiteRequest } from "@/services/_shared/listQuery";
 import { pdfResponse } from "@/services/finance/pdfKit";
 import { getBusinessProfile } from "@/services/admin";
@@ -24,6 +25,17 @@ export const GET = withApiError(
     const { id } = await params;
     const detail = await getBeneficiaryDetail(id);
     if (!detail) return Response.json({ error: "Person not found" }, { status: 404 });
+
+    // Rendering is CPU-bound on the one Node process: cap it like the ledger export.
+    const rows = detail.payments.length + detail.discounts.length;
+    if (rows > MAX_PDF_ROWS) {
+      return Response.json(
+        {
+          error: `${rows} payments and discounts is too many for a PDF (limit ${MAX_PDF_ROWS}). Export the ledger filtered to this person as CSV instead.`,
+        },
+        { status: 400 }
+      );
+    }
 
     const buffer = await renderPersonStatementPdf({
       detail,

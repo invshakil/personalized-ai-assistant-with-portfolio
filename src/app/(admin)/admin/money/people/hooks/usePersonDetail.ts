@@ -176,7 +176,7 @@ export function usePersonDetail(
     const kind = o.type === "LOAN" ? "loan" : "recurring obligation";
     openConfirm(
       "Delete obligation",
-      `Delete this ${kind} of ${fmt(o.amount)}? Payment history is kept but will no longer be linked to it. This cannot be undone.`,
+      `Delete this ${kind} of ${fmt(o.amount)}? Payment history is kept but will no longer be linked to it. Any discounts on it are deleted and drop off the payment statement. This cannot be undone.`,
       async () => {
         try {
           await moneyApi.deleteObligation(benId, o.id);
@@ -207,6 +207,7 @@ export function usePersonDetail(
     closeDetail,
     addObligation,
     recordPayment: payment.recordPayment,
+    statementUrl: detail ? moneyApi.personStatementUrl(detail.id) : "",
     // Only one inline form per drawer: opening the discount form closes the others.
     discount: {
       ...discount,
