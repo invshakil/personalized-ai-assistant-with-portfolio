@@ -1,34 +1,9 @@
 import { Divider, Typography } from "@mui/material";
 import { fmt } from "../../format";
-import type {
-  BeneficiaryDetail,
-  MoneyAccountRow,
-  ObligationDirection,
-  ObligationRow,
-  ObligationType,
-} from "@/types";
+import type { BeneficiaryDetail, MoneyAccountRow, ObligationRow } from "@/types";
 import PersonObligationsSection from "./PersonObligationsSection";
 import PersonPaymentSection from "./PersonPaymentSection";
-
-type ObligationForm = {
-  type: ObligationType;
-  direction: ObligationDirection;
-  amount: string;
-  frequency: string;
-  startDate: string;
-  notes: string;
-};
-
-type PaymentForm = {
-  amount: string;
-  date: string;
-  accountTypeId: string; // filter only
-  accountId: string;
-  obligationId: string;
-  direction: "DEBIT" | "CREDIT";
-  /** Fee the account charges on top (৳) — booked as a linked expense. */
-  fee: string;
-};
+import type { DiscountControls, ObligationForm, PaymentForm } from "../types";
 
 interface Props {
   detail: BeneficiaryDetail;
@@ -56,6 +31,9 @@ interface Props {
   onEditAmountChange: (value: string) => void;
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
+  discount: DiscountControls;
+  /** Where the person's payment statement PDF downloads from. */
+  statementUrl: string;
   detailError: string | null;
   onClose: () => void;
 }
@@ -82,6 +60,7 @@ export default function PersonDetailContent({ detail, accounts, onClose, ...rest
     onEditAmountChange: rest.onEditAmountChange,
     onSaveObligation: rest.onSaveObligation,
     onDeleteObligation: rest.onDeleteObligation,
+    discount: rest.discount,
   };
   const paymentSectionProps = {
     accounts,
@@ -92,6 +71,9 @@ export default function PersonDetailContent({ detail, accounts, onClose, ...rest
     onRecordPayment: rest.onRecordPayment,
     detailError: rest.detailError,
     payments: detail.payments,
+    discounts: detail.discounts,
+    onDeleteDiscount: rest.discount.onDelete,
+    statementUrl: rest.statementUrl,
     onClose,
   };
 

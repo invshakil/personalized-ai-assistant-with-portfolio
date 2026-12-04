@@ -105,7 +105,18 @@ export interface ObligationRow {
   notes: string | null;
   // Computed:
   totalPaid: number; // Σ of tagged repayment entries
-  outstanding: number; // LOAN: amount − totalPaid (may be negative = overpaid); RECURRING: 0
+  totalDiscounted: number; // Σ of discounts on this loan (no money moved)
+  outstanding: number; // LOAN: amount − totalPaid − totalDiscounted (may be negative = overpaid); RECURRING: 0
+}
+
+/** Part of a loan's balance let go without money moving. Not a ledger entry. */
+export interface ObligationDiscountRow {
+  id: string;
+  obligationId: string;
+  amount: number; // BDT
+  date: string; // ISO
+  notes: string | null;
+  paymentEntryId: string | null; // the payment it was given with, if any
 }
 
 export interface BeneficiaryRow {
@@ -125,6 +136,7 @@ export interface BeneficiaryRow {
 export interface BeneficiaryDetail extends BeneficiaryRow {
   obligations: ObligationRow[];
   payments: MoneyEntryRow[]; // entries tagged with this beneficiary, newest first
+  discounts: ObligationDiscountRow[]; // discounts on this person's loans, newest first
 }
 
 // ─── Dashboard ─────────────────────────────────────────────────────────────--

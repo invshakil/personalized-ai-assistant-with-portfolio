@@ -13,6 +13,7 @@ import type {
   BeneficiaryRow,
   BeneficiaryDetail,
   ObligationRow,
+  ObligationDiscountRow,
   ObligationType,
   ObligationDirection,
   ObligationStatus,
@@ -108,6 +109,15 @@ export interface PaymentPayload {
   notes?: string | null;
   /** Fee the account charges for the payment — booked as a separate linked expense. */
   fee?: number | null;
+  /** Discount on the chosen loan, given with this payment (no money moves for it). */
+  discount?: number | null;
+}
+
+export interface DiscountPayload {
+  obligationId: string;
+  amount: number;
+  date: string;
+  notes?: string | null;
 }
 
 export interface EntryFilters {
@@ -290,6 +300,15 @@ export const moneyApi = {
     ),
   recordPayment: (beneficiaryId: string, body: PaymentPayload) =>
     apiPost<MoneyEntryRow>(`/money/beneficiaries/${beneficiaryId}/payments`, body),
+  applyDiscount: (beneficiaryId: string, body: DiscountPayload) =>
+    apiPost<ObligationDiscountRow>(`/money/beneficiaries/${beneficiaryId}/discounts`, body),
+  deleteDiscount: (beneficiaryId: string, discountId: string) =>
+    apiDelete<{ deleted: boolean }>(
+      `/money/beneficiaries/${beneficiaryId}/discounts/${discountId}`
+    ),
+  /** Download URL for this person's payment statement PDF (open with window.open). */
+  personStatementUrl: (beneficiaryId: string) =>
+    downloadUrl(`/money/beneficiaries/${beneficiaryId}/statement`),
 
   // CSV import
   previewImport: (file: File, mapping: ImportMapping) => {

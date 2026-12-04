@@ -270,6 +270,7 @@ The fiscal year runs July to June and is stored per row (`src/lib/fiscalYear.ts`
 | `MoneyCategory`                        | Income or expense category; unique on name and kind                                                                                                                                                                                                 |
 | `MoneyEntry`                           | The single personal ledger: `direction` CREDIT, DEBIT or TRANSFER; account and transfer account; `toAmount` and `fxRate` for cross-currency transfers; `feeForTransferId` links a fee to its parent entry; `method` (legacy, CREDIT only); `tripId` |
 | `Beneficiary`, `BeneficiaryObligation` | People the owner pays, and their recurring allowances or loans                                                                                                                                                                                      |
+| `ObligationDiscount`                   | Part of a loan let go with no money moving; optional `paymentEntryId` when given with a payment, deleted with it. Not a ledger entry                                                                                                                |
 | `MoneyImportBatch`                     | One CSV import; deleting it rolls back its entries                                                                                                                                                                                                  |
 | `FxRate`                               | Cached live BDT rate per foreign currency                                                                                                                                                                                                           |
 
@@ -339,6 +340,10 @@ The Earnings Convert drawer calls `convertEarnings` in `src/services/finance/con
 ### Balances are derived, never stored
 
 An account balance is `openingBalance + credits - debits ± transfers`, computed from `MoneyEntry`. Savings figures come from the same ledger. Property and business income reaches the ledger only when the owner records it into an account (`src/services/money/link.ts`); the Money dashboard shows venture take-home as read-only context and does not add it to income.
+
+### Loan balances and discounts
+
+A loan's balance is `principal - repayments - discounts`, computed in `src/services/money/beneficiaries.ts`. Repayments are `MoneyEntry` rows tagged with the loan in its direction (DEBIT for a due I owe, CREDIT for money lent). A discount is an `ObligationDiscount`, not a ledger entry, so it changes no account, category or savings figure. It can't be more than what is left on the loan (`src/services/money/discounts.ts`).
 
 ### Fees
 

@@ -11,15 +11,7 @@ import {
 } from "@mui/material";
 import type { ObligationDirection, ObligationType } from "@/types";
 import NumberField from "@/components/admin/NumberField";
-
-type ObligationForm = {
-  type: ObligationType;
-  direction: ObligationDirection;
-  amount: string;
-  frequency: string;
-  startDate: string;
-  notes: string;
-};
+import type { ObligationForm } from "../types";
 
 interface Props {
   form: ObligationForm;

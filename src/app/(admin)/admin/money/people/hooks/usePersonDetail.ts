@@ -1,24 +1,10 @@
 import { useState } from "react";
 import { moneyApi } from "@/lib/api/money";
-import { useFormDefaults } from "@/hooks/useFormDefaults";
-import { pairValidValues, rememberAccountPair, seedAccountPair } from "@/lib/accountPicker";
 import { fmt, todayInput } from "../../format";
-import type {
-  BeneficiaryDetail,
-  MoneyAccountRow,
-  ObligationDirection,
-  ObligationRow,
-  ObligationType,
-} from "@/types";
-
-type ObligationForm = {
-  type: ObligationType;
-  direction: ObligationDirection;
-  amount: string;
-  frequency: string;
-  startDate: string;
-  notes: string;
-};
+import type { BeneficiaryDetail, MoneyAccountRow, ObligationRow } from "@/types";
+import type { ObligationForm } from "../types";
+import { usePersonPayment } from "./usePersonPayment";
+import { usePersonDiscount } from "./usePersonDiscount";
 const BLANK_OBLIGATION: ObligationForm = {
   type: "LOAN",
   direction: "OWED_BY_ME",
@@ -28,26 +14,6 @@ const BLANK_OBLIGATION: ObligationForm = {
   notes: "",
 };
 
-type PaymentForm = {
-  amount: string;
-  date: string;
-  accountTypeId: string; // filter only
-  accountId: string;
-  obligationId: string;
-  direction: "DEBIT" | "CREDIT";
-  /** Fee the account charges on top (৳) — booked as a linked expense. */
-  fee: string;
-};
-const BLANK_PAYMENT: PaymentForm = {
-  amount: "",
-  date: todayInput(),
-  accountTypeId: "",
-  accountId: "",
-  obligationId: "",
-  direction: "DEBIT",
-  fee: "",
-};
-
 type OpenConfirm = (
   title: string,
   message: string,
@@ -55,7 +21,7 @@ type OpenConfirm = (
   opts?: { confirmLabel?: string; confirmColor?: "error" | "warning" | "success" | "primary" }
 ) => void;
 
-/** Owns the person detail drawer: obligations, payments, and the "add to due" flow. */
+/** Owns the person detail drawer: obligations, payments, discounts and the "add to due" flow. */
 export function usePersonDetail(
   accounts: MoneyAccountRow[],
   onChanged: () => void,
@@ -68,9 +34,6 @@ export function usePersonDetail(
   const [obForm, setObForm] = useState<ObligationForm>(BLANK_OBLIGATION);
   const [obSaving, setObSaving] = useState(false);
 
-  const [payForm, setPayForm] = useState<PaymentForm>(BLANK_PAYMENT);
-  const [paySaving, setPaySaving] = useState(false);
-
   // Inline "add to due" (grow a loan balance for a new credit purchase / further lending)
   const [addDueId, setAddDueId] = useState<string | null>(null);
   const [addDueAmount, setAddDueAmount] = useState("");
@@ -81,23 +44,20 @@ export function usePersonDetail(
   const [editAmount, setEditAmount] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
-  const defaults = useFormDefaults("money.personPayment");
-  /** A stored default is dropped if the account (or its type) is no longer selectable. */
-  const blankPayment = (): PaymentForm => {
-    const pair = seedAccountPair(accounts, defaults.seed(pairValidValues(accounts)));
-    return {
-      ...BLANK_PAYMENT,
-      date: todayInput(),
-      accountTypeId: pair.typeId,
-      accountId: pair.accountId,
-    };
-  };
+  const payment = usePersonPayment(accounts, detail?.id ?? null, refreshDetail, setDetailError);
+  const discount = usePersonDiscount(
+    detail?.id ?? null,
+    refreshDetail,
+    setDetailError,
+    openConfirm
+  );
 
   async function openDetail(id: string) {
     setDetailLoading(true);
     setDetailError(null);
     setObForm({ ...BLANK_OBLIGATION, startDate: todayInput() });
-    setPayForm(blankPayment());
+    payment.resetPayment();
+    discount.reset();
     setAddDueId(null);
     setAddDueAmount("");
     setEditObId(null);
@@ -140,31 +100,6 @@ export function usePersonDetail(
     }
   }
 
-  async function recordPayment() {
-    if (!detail) return;
-    setPaySaving(true);
-    setDetailError(null);
-    try {
-      await moneyApi.recordPayment(detail.id, {
-        amount: parseFloat(payForm.amount),
-        date: payForm.date,
-        accountId: payForm.accountId || null,
-        obligationId: payForm.obligationId || null,
-        direction: payForm.direction,
-        fee: payForm.fee === "" ? undefined : parseFloat(payForm.fee),
-      });
-      defaults.remember(
-        rememberAccountPair({ typeId: payForm.accountTypeId, accountId: payForm.accountId })
-      );
-      setPayForm(blankPayment());
-      await refreshDetail();
-    } catch (e: unknown) {
-      setDetailError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setPaySaving(false);
-    }
-  }
-
   // Grow a loan balance — a new purchase on a shop tab, or lending more. No cash
   // moves; only the obligation's principal goes up (outstanding follows).
   async function addToDue(o: ObligationRow) {
@@ -186,6 +121,7 @@ export function usePersonDetail(
   }
 
   function startAddDue(id: string) {
+    discount.reset();
     setAddDueId(id);
     setAddDueAmount("");
     setDetailError(null);
@@ -199,6 +135,7 @@ export function usePersonDetail(
   // Correct a wrong figure: overwrite the obligation's amount (its principal).
   // For a loan the outstanding balance recomputes from the new principal.
   function startEditObligation(o: ObligationRow) {
+    discount.reset();
     setEditObId(o.id);
     setEditAmount(String(o.amount));
     setAddDueId(null);
@@ -239,7 +176,7 @@ export function usePersonDetail(
     const kind = o.type === "LOAN" ? "loan" : "recurring obligation";
     openConfirm(
       "Delete obligation",
-      `Delete this ${kind} of ${fmt(o.amount)}? Payment history is kept but will no longer be linked to it. This cannot be undone.`,
+      `Delete this ${kind} of ${fmt(o.amount)}? Payment history is kept but will no longer be linked to it. Any discounts on it are deleted and drop off the payment statement. This cannot be undone.`,
       async () => {
         try {
           await moneyApi.deleteObligation(benId, o.id);
@@ -259,9 +196,9 @@ export function usePersonDetail(
     obForm,
     setObForm,
     obSaving,
-    payForm,
-    setPayForm,
-    paySaving,
+    payForm: payment.payForm,
+    setPayForm: payment.setPayForm,
+    paySaving: payment.paySaving,
     addDueId,
     addDueAmount,
     setAddDueAmount,
@@ -269,7 +206,17 @@ export function usePersonDetail(
     openDetail,
     closeDetail,
     addObligation,
-    recordPayment,
+    recordPayment: payment.recordPayment,
+    statementUrl: detail ? moneyApi.personStatementUrl(detail.id) : "",
+    // Only one inline form per drawer: opening the discount form closes the others.
+    discount: {
+      ...discount,
+      onStart: (o: ObligationRow) => {
+        setAddDueId(null);
+        setEditObId(null);
+        discount.onStart(o);
+      },
+    },
     addToDue,
     startAddDue,
     cancelAddDue,

@@ -80,6 +80,8 @@ export default function PeoplePage() {
         onEditAmountChange={detail.setEditAmount}
         onSaveObligation={detail.saveObligation}
         onDeleteObligation={detail.deleteObligation}
+        discount={detail.discount}
+        statementUrl={detail.statementUrl}
         detailError={detail.detailError}
         onClose={detail.closeDetail}
       />
