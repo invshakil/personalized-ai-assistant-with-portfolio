@@ -539,7 +539,7 @@ One workflow, `.github/workflows/deploy.yml`, with two jobs.
 
 1. `git pull origin main`, with up to three attempts.
 2. A swap check. It only warns: the deploy user has no sudo.
-3. `corepack yarn install --frozen-lockfile`. Corepack ships with Node and runs the Yarn version in `package.json`.
+3. `corepack yarn install --frozen-lockfile`, with up to three attempts. Corepack ships with Node and runs the Yarn version in `package.json`. `.yarnrc` lets a download stall for two minutes before Yarn gives up, not its default 30 seconds: see [the decision](decisions/2026-12-05-yarn-waits-two-minutes-for-a-stalled-download.md).
 4. `npx prisma generate`
 5. `npx prisma migrate deploy`
 6. `corepack yarn seed`, which upserts the admin user.
