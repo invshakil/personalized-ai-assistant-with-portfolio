@@ -323,9 +323,26 @@ export interface UpdateEntryInput {
 export async function updateEntry(id: string, input: UpdateEntryInput): Promise<MoneyEntryRow> {
   const current = await db.moneyEntry.findUnique({
     where: { id },
-    select: { direction: true, categoryId: true },
+    select: {
+      direction: true,
+      categoryId: true,
+      beneficiaryId: true,
+      obligationId: true,
+      _count: { select: { loanDiscounts: true } },
+    },
   });
   if (!current) throw new Error("Entry not found");
+  // A discount given with this payment belongs to the loan the payment pays. Moving
+  // the payment to another loan, person or direction would leave it behind.
+  const relinks =
+    (input.obligationId !== undefined && input.obligationId !== current.obligationId) ||
+    (input.beneficiaryId !== undefined && input.beneficiaryId !== current.beneficiaryId) ||
+    (input.direction !== undefined && input.direction !== current.direction);
+  if (relinks && current._count.loanDiscounts > 0) {
+    throw new Error(
+      "This payment has a discount given with it. Remove the discount in the person's payment history first, or delete the payment and record it again."
+    );
+  }
   if (current.direction === "TRANSFER") {
     throw new Error("Transfers cannot be edited as ledger entries; delete and re-create.");
   }

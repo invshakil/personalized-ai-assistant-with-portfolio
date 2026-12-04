@@ -919,24 +919,44 @@ model Beneficiary {
 }
 
 model BeneficiaryObligation {
-  id            String              @id @default(cuid())
-  beneficiary   Beneficiary         @relation(fields: [beneficiaryId], references: [id])
+  id            String               @id @default(cuid())
+  beneficiary   Beneficiary          @relation(fields: [beneficiaryId], references: [id])
   beneficiaryId String
   type          ObligationType
-  direction     ObligationDirection @default(OWED_BY_ME)
-  amount        Decimal             @db.Decimal(12, 2) // recurring: per-period; loan: principal
+  direction     ObligationDirection  @default(OWED_BY_ME)
+  amount        Decimal              @db.Decimal(12, 2) // recurring: per-period; loan: principal
   frequency     String? // recurring only: "monthly" | "weekly"
   startDate     DateTime
   endDate       DateTime? // null = ongoing
-  status        ObligationStatus    @default(ACTIVE)
+  status        ObligationStatus     @default(ACTIVE)
   notes         String?
   entries       MoneyEntry[]
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  // loan outstanding = amount − Σ repayment entries (computed in service; may go negative = overpaid)
+  discounts     ObligationDiscount[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  // loan outstanding = amount − Σ repayment entries − Σ discounts (computed in service; may go negative = overpaid)
 
   @@index([beneficiaryId])
   @@index([status])
+}
+
+/// Part of a loan's balance let go without any money moving: a discount the
+/// other side gives, or a debt forgiven. It lowers what is left on the loan and
+/// never touches an account, a category or the savings number.
+model ObligationDiscount {
+  id             String                @id @default(cuid())
+  obligation     BeneficiaryObligation @relation(fields: [obligationId], references: [id], onDelete: Cascade)
+  obligationId   String
+  amount         Decimal               @db.Decimal(12, 2) // BDT, like the loan's principal
+  date           DateTime
+  notes          String?
+  // Set when the discount was given together with a payment; deleting that payment removes it too.
+  paymentEntry   MoneyEntry?           @relation(fields: [paymentEntryId], references: [id], onDelete: Cascade)
+  paymentEntryId String?
+  createdAt      DateTime              @default(now())
+
+  @@index([obligationId])
+  @@index([paymentEntryId])
 }
 
 model MoneyEntry {
@@ -965,6 +985,8 @@ model MoneyEntry {
   feeForTransfer    MoneyEntry?            @relation("TransferFee", fields: [feeForTransferId], references: [id], onDelete: Cascade)
   feeForTransferId  String? // set on the fee entry; points at the parent TRANSFER entry
   transferFees      MoneyEntry[]           @relation("TransferFee")
+  // Loan discounts given together with this payment (see ObligationDiscount.paymentEntry).
+  loanDiscounts     ObligationDiscount[]
   description       String?
   notes             String?
   method            MoneyEntryMethod? // how a CREDIT arrived (cash/bank/mobile banking/etc.); null for DEBIT/TRANSFER or unspecified

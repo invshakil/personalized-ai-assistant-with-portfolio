@@ -6,6 +6,7 @@ export * from "./categories";
 export * from "./entries";
 export * from "./link";
 export * from "./beneficiaries";
+export * from "./discounts";
 export * from "./dashboard";
 export * from "./reports";
 export * from "./import";

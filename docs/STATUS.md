@@ -25,7 +25,7 @@ Every planned module except Renovation is built and deployed. The site runs on t
 | Overview          | `/admin`                                                         | `src/services/admin/overview.ts`             | Live cross-domain snapshot and AI spend                                                                                                                |
 | Property          | `/admin/property`                                                | `src/services/property/`                     | Units, tenants, payments, expenses, services, payees, service types, settings, one-off charges, vouchers, rent changes, documents, PDF receipts        |
 | Financial Tracker | `/admin/finance`                                                 | `src/services/finance/`                      | Earnings, salaries, expenses, subscriptions with rate changes and overrides, client and employee profiles, conversion and exchange, CSV and PDF export |
-| Money Manager     | `/admin/money`                                                   | `src/services/money/`                        | Ledger, accounts, account types, people and loans, categories with merge, CSV import with AI categories, transfers with fees, ledger export            |
+| Money Manager     | `/admin/money`                                                   | `src/services/money/`                        | Ledger, accounts, account types, people, loans and discounts, categories with merge, CSV import with AI categories, transfers with fees, PDF exports   |
 | Trips             | `/admin/trips`, public `/trips/<slug>`                           | `src/services/trips/`                        | Group trips: participants, split ledger, settlements, who owes whom, trip wallet, public cost guide                                                    |
 | Bookings          | `/admin/bookings`, `/admin/settings/booking`, public form on `/` | `src/services/booking/`                      | Google Calendar and Meet, Turnstile, honeypot, rate limit                                                                                              |
 | Solar             | `/admin/reports/solar`, `/admin/settings/solar`                  | `src/services/solar/`, `src/services/solis/` | Read-only SolisCloud telemetry, slab tariffs, payback, weather                                                                                         |
@@ -70,7 +70,7 @@ None of these block anything. Roughly in order of value.
 
 ### Lint warnings left on `main`
 
-`npm run lint` reports 0 errors and 6 warnings. A PR that changes one of these files fixes its warnings.
+`yarn lint` reports 0 errors and 6 warnings. A PR that changes one of these files fixes its warnings.
 
 | File                                                             | Warnings                                    |
 | ---------------------------------------------------------------- | ------------------------------------------- |
@@ -100,7 +100,7 @@ A backlog list, not a plan. Limits: 300 lines for a page or orchestrator (`*Page
 
 | File                                                      | Lines |
 | --------------------------------------------------------- | ----- |
-| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 285   |
+| `app/(admin)/admin/money/people/hooks/usePersonDetail.ts` | 232   |
 | `hooks/useSpeechRecognition.ts`                           | 223   |
 | `app/(admin)/admin/ai-assistant/hooks/useChatStream.ts`   | 208   |
 
@@ -121,9 +121,9 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `app/(admin)/admin/property/components/MoveTenantFields.tsx`                 | 179   |
 | `app/(admin)/admin/property/units/[id]/components/FutureTenantCard.tsx`      | 161   |
 | `components/portfolio/Contact.tsx`                                           | 152   |
-| `app/(admin)/admin/money/people/components/ObligationCard.tsx`               | 151   |
 | `app/(admin)/admin/trips/[id]/components/TripExpensesTable.tsx`              | 148   |
 | `components/portfolio/Projects.tsx`                                          | 141   |
+| `app/(admin)/admin/money/people/components/ObligationCard.tsx`               | 138   |
 | `app/(admin)/admin/property/components/AddTenantDrawer.tsx`                  | 138   |
 | `app/(admin)/admin/property/units/[id]/components/CurrentTenantCard.tsx`     | 135   |
 | `app/(admin)/admin/trips/[id]/components/SettlementDrawer.tsx`               | 131   |
@@ -139,7 +139,6 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `components/portfolio/Hero.tsx`                                              | 118   |
 | `app/(admin)/admin/property/payments/components/EditTransactionDrawer.tsx`   | 115   |
 | `app/(admin)/admin/property/dashboard/components/YearlyTrendCard.tsx`        | 112   |
-| `app/(admin)/admin/money/people/components/PersonDetailContent.tsx`          | 112   |
 | `app/(admin)/admin/property/units/[id]/components/AddFutureTenantFields.tsx` | 111   |
 | `app/(admin)/admin/property/expenses/components/ExpenseFiltersBar.tsx`       | 109   |
 | `app/(admin)/admin/finance/payments/components/PaymentTableRow.tsx`          | 109   |
@@ -160,8 +159,8 @@ The repo is being brought to the standard of Shakil's CT Admin project, in seven
 | PR                      | What it brings                                                                                                                                                                                | State       |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1. Security fix (#18)   | Dependencies upgraded until the audit shows 0 high or critical; tests run one file at a time                                                                                                  | Merged      |
-| 2. Rules and docs (#19) | `AGENTS.md` as the single source, the docs in this folder, decision and manual test files, PR template, licence                                                                               | This PR     |
-| 3. Tooling              | Yarn 1, `.nvmrc`, `engines`, husky and lint-staged, and the scripts `typecheck`, `check:no-js`, `check:docs-entries`, `audit:high`, `clean`, `worktree:cleanup`, `heavy-run`, `cleanup:local` | Not started |
+| 2. Rules and docs (#19) | `AGENTS.md` as the single source, the docs in this folder, decision and manual test files, PR template, licence                                                                               | Merged      |
+| 3. Tooling              | Yarn 1, `.nvmrc`, `engines`, husky and lint-staged, and the scripts `typecheck`, `check:no-js`, `check:docs-entries`, `audit:high`, `clean`, `worktree:cleanup`, `heavy-run`, `cleanup:local` | This PR     |
 | 4. CI and deploy        | One checks job with tests, build and audit; pinned actions; CodeQL and Dependabot; the seed out of the deploy; branch protection, once Shakil approves the settings                           | Not started |
 | 5. Lint hardening       | typescript-eslint strict, `no-console`, import order, `max-lines`, lint over the whole repo, a baseline for existing errors                                                                   | Not started |
 | 6. Review and audit     | `/review` and `/audit` commands for this repo                                                                                                                                                 | Not started |
@@ -169,20 +168,20 @@ The repo is being brought to the standard of Shakil's CT Admin project, in seven
 
 ### What a tool enforces today
 
-| Rule                                          | Enforced by                                                        | Today                           |
-| --------------------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
-| Lint errors, formatting, types                | CI, on every PR and push to `main`                                 | Enforced                        |
-| No push to `main` without a PR                | Branch protection                                                  | Agreed. PR 4                    |
-| Tests, build and audit pass                   | CI                                                                 | Agreed, run by hand. PR 4       |
-| No new JavaScript, `allowJs` off              | `check:no-js`                                                      | Agreed. PR 3                    |
-| The two READMEs keep their fixed text         | `check:docs-entries`                                               | Agreed. PR 3                    |
-| No `any`, no console output, file size limits | ESLint                                                             | Agreed. PR 5                    |
-| 0 warnings in changed files                   | By hand: the command is in [CONTRIBUTING.md](CONTRIBUTING.md#lint) | Agreed                          |
-| Heavy work takes turns with CT Admin          | `heavy-run`                                                        | Agreed, with `nice -n 10`. PR 3 |
-| Commit hooks                                  | `.githooks/`: Prettier over the whole repo, then lint              | Replaced in PR 3                |
+| Rule                                          | Enforced by                                                        | Today                     |
+| --------------------------------------------- | ------------------------------------------------------------------ | ------------------------- |
+| Lint errors, formatting, types                | CI, on every PR and push to `main`                                 | Enforced                  |
+| No push to `main` without a PR                | Branch protection                                                  | Agreed. PR 4              |
+| Tests, build and audit pass                   | CI                                                                 | Agreed, run by hand. PR 4 |
+| No new JavaScript, `allowJs` off              | `check:no-js`, by hand until CI runs it                            | Run by hand. CI in PR 4   |
+| The two READMEs keep their fixed text         | `check:docs-entries`, by hand until CI runs it                     | Run by hand. CI in PR 4   |
+| No `any`, no console output, file size limits | ESLint                                                             | Agreed. PR 5              |
+| 0 warnings in changed files                   | By hand: the command is in [CONTRIBUTING.md](CONTRIBUTING.md#lint) | Agreed                    |
+| Heavy work takes turns with CT Admin          | `heavy-run`: one lock in `$TMPDIR`, shared by both projects        | Enforced for agents       |
+| Commit hooks                                  | husky and lint-staged: ESLint and Prettier on staged files         | Enforced locally          |
 
-Things PR 3 and PR 7 need to know:
+Things PR 4 and PR 7 need to know:
 
 - `scripts/apply-migration.ts` is not a one-off: it's how a migration is applied to the local database. See [ARCHITECTURE.md](ARCHITECTURE.md#local-development).
-- The droplet needs Yarn, through corepack, before the first deploy after PR 3.
-- The deploy runs `npm run seed` each time. It sets the admin password from the environment again, and would re-run the property seed if the database ever held fewer than 13 units. PR 4 takes it out of the deploy.
+- The deploy runs Yarn as `corepack yarn`, so the droplet needs only Node 22.13 or newer with corepack, which ships with it. Yarn 1 refuses to install on an older Node: see [the decision](decisions/2026-12-04-node-22-13-is-the-minimum.md).
+- The deploy runs `yarn seed` each time. It sets the admin password from the environment again, and would re-run the property seed if the database ever held fewer than 13 units. PR 4 takes it out of the deploy.

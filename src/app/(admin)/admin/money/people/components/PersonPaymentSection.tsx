@@ -1,18 +1,9 @@
-import { Alert, Button, Typography } from "@mui/material";
-import type { MoneyAccountRow, MoneyEntryRow, ObligationRow } from "@/types";
+import { Alert, Box, Button, Typography } from "@mui/material";
+import { FileDown } from "lucide-react";
+import type { MoneyAccountRow, MoneyEntryRow, ObligationDiscountRow, ObligationRow } from "@/types";
 import RecordPaymentForm from "./RecordPaymentForm";
 import PaymentHistoryTable from "./PaymentHistoryTable";
-
-type PaymentForm = {
-  amount: string;
-  date: string;
-  accountTypeId: string; // filter only
-  accountId: string;
-  obligationId: string;
-  direction: "DEBIT" | "CREDIT";
-  /** Fee the account charges on top (৳) — booked as a linked expense. */
-  fee: string;
-};
+import type { PaymentForm } from "../types";
 
 interface Props {
   accounts: MoneyAccountRow[];
@@ -23,6 +14,10 @@ interface Props {
   onRecordPayment: () => void;
   detailError: string | null;
   payments: MoneyEntryRow[];
+  discounts: ObligationDiscountRow[];
+  onDeleteDiscount: (d: ObligationDiscountRow) => void;
+  /** Where the payment statement PDF downloads from. */
+  statementUrl: string;
   onClose: () => void;
 }
 
@@ -35,6 +30,9 @@ export default function PersonPaymentSection({
   onRecordPayment,
   detailError,
   payments,
+  discounts,
+  onDeleteDiscount,
+  statementUrl,
   onClose,
 }: Props) {
   return (
@@ -57,10 +55,34 @@ export default function PersonPaymentSection({
         </Alert>
       )}
 
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 3, mb: 1 }}>
-        Payment history
-      </Typography>
-      <PaymentHistoryTable payments={payments} />
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mt: 3,
+          mb: 1,
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          Payment history
+        </Typography>
+        <Button
+          size="small"
+          startIcon={<FileDown size={15} />}
+          href={statementUrl}
+          target="_blank"
+          rel="noopener"
+          disabled={payments.length === 0 && discounts.length === 0}
+        >
+          Download PDF
+        </Button>
+      </Box>
+      <PaymentHistoryTable
+        payments={payments}
+        discounts={discounts}
+        onDeleteDiscount={onDeleteDiscount}
+      />
 
       <Button sx={{ mt: 3 }} fullWidth onClick={onClose}>
         Close

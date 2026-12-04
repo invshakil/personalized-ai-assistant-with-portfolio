@@ -1,6 +1,7 @@
 import { Typography } from "@mui/material";
 import type { ObligationRow } from "@/types";
 import ObligationCard from "./ObligationCard";
+import type { DiscountControls } from "../types";
 
 interface Props {
   obligations: ObligationRow[];
@@ -19,6 +20,7 @@ interface Props {
   onEditAmountChange: (value: string) => void;
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
+  discount: DiscountControls;
 }
 
 export default function ObligationsList({
@@ -38,6 +40,7 @@ export default function ObligationsList({
   onEditAmountChange,
   onSaveObligation,
   onDeleteObligation,
+  discount,
 }: Props) {
   if (obligations.length === 0) {
     return (
@@ -68,6 +71,7 @@ export default function ObligationsList({
           onEditAmountChange={onEditAmountChange}
           onSaveObligation={onSaveObligation}
           onDeleteObligation={onDeleteObligation}
+          discount={discount}
         />
       ))}
     </>

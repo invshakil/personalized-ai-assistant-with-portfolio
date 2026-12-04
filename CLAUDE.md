@@ -8,19 +8,24 @@ This file only adds what is specific to Claude Code.
 
 ## Commands
 
-| Command                                   | What it does                                                    |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `npm ci`                                  | Install exactly what `package-lock.json` says                   |
-| `npm run dev`                             | Local server on port 3000: Shakil's port                        |
-| `npm run build` / `npm start`             | Production build and server. Agents add `-- -p 3100` to `start` |
-| `npm run lint`                            | ESLint over `src/`                                              |
-| `npx tsc --noEmit`                        | Typecheck                                                       |
-| `npm run format:check` / `npm run format` | Prettier: check, or write                                       |
-| `npm test`                                | Every `node:test` suite, one file at a time, on the local DB    |
-| `npm audit --omit=dev --audit-level=high` | Fails on high or critical production advisories                 |
-| `npm run eval:categorize`                 | The AI categorisation eval. Calls the real API, so it costs     |
+| Command                                        | What it does                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `yarn install --frozen-lockfile`               | Install exactly what `yarn.lock` says                            |
+| `yarn dev`                                     | Local server on port 3000: Shakil's port                         |
+| `yarn heavy-run yarn build`                    | Production build                                                 |
+| `yarn heavy-run yarn start -p 3100`            | Production server on the agents' port                            |
+| `yarn lint`                                    | ESLint over `src/`                                               |
+| `yarn typecheck`                               | `tsc --noEmit`                                                   |
+| `yarn format:check` / `yarn format`            | Prettier: check, or write                                        |
+| `yarn heavy-run yarn test`                     | Every `node:test` suite, one file at a time, on the local DB     |
+| `yarn check:no-js` / `yarn check:docs-entries` | The TypeScript rule and the one-entry-one-file rule              |
+| `yarn audit:high`                              | Fails on high or critical production advisories                  |
+| `yarn cleanup:local`                           | Stops what this repo's `heavy-run` runs started                  |
+| `yarn worktree:cleanup --dry-run`              | Lists merged worktrees it would remove                           |
+| `yarn clean` / `yarn clean:all`                | Removes build output; `clean:all` also reinstalls `node_modules` |
+| `yarn eval:categorize`                         | The AI categorisation eval. Calls the real API, so it costs      |
 
-Run heavy steps with `nice -n 10`, and never leave a server running between steps: see [Local heavy work](AGENTS.md#local-heavy-work). Background Bash commands count.
+Never leave a server running between steps: see [Local heavy work](AGENTS.md#local-heavy-work). Background Bash commands count.
 
 ## Review and audit
 
@@ -30,4 +35,4 @@ Each runs in a fresh session, not the one that wrote the code. Their reports go 
 
 Shakil's shell hook rewrites commands such as `git log` and `grep` to `rtk …`, which shortens their output. When the output looks cut or reformatted, run the command as `rtk proxy <command>`.
 
-`npx prisma db push` doesn't work through the hook. Apply SQL with `rtk proxy npx prisma db execute`.
+`yarn prisma db push` doesn't work through the hook. Apply SQL with `rtk proxy yarn prisma db execute`.

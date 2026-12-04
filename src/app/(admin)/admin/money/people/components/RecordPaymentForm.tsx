@@ -3,17 +3,7 @@ import { HandCoins } from "lucide-react";
 import type { MoneyAccountRow, ObligationRow } from "@/types";
 import PaymentAccountObligationFields from "./PaymentAccountObligationFields";
 import NumberField from "@/components/admin/NumberField";
-
-type PaymentForm = {
-  amount: string;
-  date: string;
-  accountTypeId: string; // filter only
-  accountId: string;
-  obligationId: string;
-  direction: "DEBIT" | "CREDIT";
-  /** Fee the account charges on top (৳) — booked as a linked expense. */
-  fee: string;
-};
+import type { PaymentForm } from "../types";
 
 interface Props {
   form: PaymentForm;
@@ -77,7 +67,13 @@ export default function RecordPaymentForm({
           onAccountChange={(sel) =>
             onChange({ ...form, accountTypeId: sel.typeId, accountId: sel.accountId })
           }
-          onObligationChange={(obligationId) => onChange({ ...form, obligationId })}
+          onObligationChange={(obligationId) => {
+            // Only a loan takes a discount: drop a typed one when the choice isn't a loan.
+            const isLoan = obligations.some((o) => o.id === obligationId && o.type === "LOAN");
+            onChange({ ...form, obligationId, discount: isLoan ? form.discount : "" });
+          }}
+          discount={form.discount}
+          onDiscountChange={(discount) => onChange({ ...form, discount })}
         />
       </Box>
       <Button

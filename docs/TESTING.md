@@ -6,13 +6,13 @@ The data rules are in [AGENTS.md](../AGENTS.md#data): local database only, made-
 
 There is no Jest or Vitest. Tests use Node's own runner, `node:test`, through `tsx`, and live in `__tests__/` folders next to the code they test.
 
-| Command                | What it runs                                 |
-| ---------------------- | -------------------------------------------- |
-| `npm test`             | Every `src/**/*.test.ts`, one file at a time |
-| `npm run test:money`   | The Money Manager scenarios only             |
-| `npm run test:booking` | The Booking service tests only               |
+| Command             | What it runs                                                      |
+| ------------------- | ----------------------------------------------------------------- |
+| `yarn test`         | Every `*.test.ts` under `src/` and `scripts/`, one file at a time |
+| `yarn test:money`   | The Money Manager scenarios only                                  |
+| `yarn test:booking` | The Booking service tests only                                    |
 
-Run one file with `node --import tsx --test <path>`.
+Run one file with `node --import tsx --test <path>`. Agents run the whole suite as `yarn heavy-run yarn test`.
 
 There are three kinds:
 
@@ -44,8 +44,8 @@ Service tests use the database in `DATABASE_URL`, from `.env.local`. It must be 
 
 Every AI feature built into a page has two guards: a pure unit test of the code that checks the model's answer, and an eval script that calls the real API.
 
-- `npm run eval:categorize` is the reference: `scripts/eval-categorize.ts`.
-- An eval costs money and needs a provider key, so it isn't part of `npm test` and doesn't run in CI. Run it when you change a prompt, a model or the checking code.
+- `yarn eval:categorize` is the reference: `scripts/eval-categorize.ts`.
+- An eval costs money and needs a provider key, so it isn't part of `yarn test` and doesn't run in CI. Run it when you change a prompt, a model or the checking code.
 
 ## Manual testing
 

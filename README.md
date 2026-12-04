@@ -49,17 +49,17 @@ The public side is a marketing/portfolio page. The private side is a full operat
 
 ```bash
 # 1. Install deps (also wires up the git pre-commit hooks)
-npm install
+yarn install
 
 # 2. Configure environment
 cp .env.example .env.local   # then fill in the values (see below)
 
 # 3. Set up the database
-npx prisma migrate deploy    # or `prisma db push` for a fresh local DB
-npm run seed                 # seed the admin user + base data
+yarn prisma migrate deploy  # or `prisma db push` for a fresh local DB
+yarn seed                   # seed the admin user + base data
 
 # 4. Run
-npm run dev                  # http://localhost:3000  (portfolio)
+yarn dev                    # http://localhost:3000  (portfolio)
                              # http://localhost:3000/admin/login  (dashboard)
 ```
 
@@ -140,21 +140,21 @@ See [docs/AI_TOOLS_REFERENCE.md](docs/AI_TOOLS_REFERENCE.md) for the full tool l
 
 ## Scripts
 
-| Command                   | Does                                          |
-| ------------------------- | --------------------------------------------- |
-| `npm run dev`             | Start the dev server                          |
-| `npm run build` / `start` | Production build / serve                      |
-| `npm run lint`            | ESLint over `src/`                            |
-| `npm run format`          | Prettier write (`format:check` to verify)     |
-| `npm run seed`            | Seed admin user + base data                   |
-| `npm run seed:financial`  | Seed financial sample data                    |
-| `npm run seed:solar`      | Seed solar system details + BPDB tariffs      |
-| `npm run seed:money`      | Seed Money Manager sample data                |
-| `npm run db:restore`      | Restore a `pg_dump` backup                    |
-| `npm run solis:test`      | Test the SolisCloud connection + print fields |
-| `npm run test`            | Run unit tests (node:test via tsx)            |
-| `npm run test:money`      | Money Manager service tests (needs a dev DB)  |
-| `npm run test:booking`    | Booking service tests (needs a dev DB)        |
+| Command                | Does                                          |
+| ---------------------- | --------------------------------------------- |
+| `yarn dev`             | Start the dev server                          |
+| `yarn build` / `start` | Production build / serve                      |
+| `yarn lint`            | ESLint over `src/`                            |
+| `yarn format`          | Prettier write (`format:check` to verify)     |
+| `yarn seed`            | Seed admin user + base data                   |
+| `yarn seed:financial`  | Seed financial sample data                    |
+| `yarn seed:solar`      | Seed solar system details + BPDB tariffs      |
+| `yarn seed:money`      | Seed Money Manager sample data                |
+| `yarn db:restore`      | Restore a `pg_dump` backup                    |
+| `yarn solis:test`      | Test the SolisCloud connection + print fields |
+| `yarn test`            | Run unit tests (node:test via tsx)            |
+| `yarn test:money`      | Money Manager service tests (needs a dev DB)  |
+| `yarn test:booking`    | Booking service tests (needs a dev DB)        |
 
 ---
 

@@ -57,7 +57,7 @@ The format of the steps and the path from push to merge are in [docs/CONTRIBUTIN
 
 - **Add a new file:** a decision in [docs/decisions/](docs/decisions/), a manual test in [docs/manual-tests/](docs/manual-tests/). The naming rules and templates are in [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/MANUAL_TESTS.md](docs/MANUAL_TESTS.md).
 - **Never edit someone else's entry.** To change one, add a new file that names the one it replaces.
-- **Never append to `docs/DECISIONS.md` or `docs/MANUAL_TESTS.md`.** They are short READMEs with fixed text, and once the tooling PR adds the `check:docs-entries` check, it fails if either one changes.
+- **Never append to `docs/DECISIONS.md` or `docs/MANUAL_TESTS.md`.** They are short READMEs with fixed text, and the `check:docs-entries` check fails if either one changes.
 - **Current state goes in [docs/STATUS.md](docs/STATUS.md),** kept current when your change affects it. It is not a log: history goes in decision files.
 - **Change `prisma/schema.prisma` only together with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),** which has the schema summary.
 
@@ -66,17 +66,19 @@ The format of the steps and the path from push to merge are in [docs/CONTRIBUTIN
 Run all of these, and they must pass:
 
 ```sh
-npm run lint
-npx tsc --noEmit
-npm run format:check
-npm test
-npm run build
-npm audit --omit=dev --audit-level=high
+yarn check:no-js
+yarn check:docs-entries
+yarn lint
+yarn typecheck
+yarn format:check
+yarn heavy-run yarn test
+yarn heavy-run yarn build
+yarn audit:high
 ```
 
 **0 lint warnings in any file a PR changes,** by the PR's last commit.
 
-The package manager and these commands change with the tooling PR: Yarn 1, Node 22, and the `check:no-js`, `check:docs-entries`, `typecheck` and `audit:high` scripts. Until it merges, use npm as above. [docs/STATUS.md](docs/STATUS.md#standards-rollout) says which of these rules a tool enforces today.
+The package manager is Yarn 1, on Node 22 (`.nvmrc`). Install with `yarn install --frozen-lockfile`, and never commit a `package-lock.json`. The pre-commit hook lints and formats the staged files only. [docs/STATUS.md](docs/STATUS.md#standards-rollout) says which of these rules a tool enforces today.
 
 ## Data
 
@@ -91,17 +93,17 @@ The package manager and these commands change with the tooling PR: Yarn 1, Node 
 
 Shakil's Mac runs two projects at once. Heavy steps are a build, a test run or a server.
 
-- **Run every heavy step at low priority, one at a time:** through `heavy-run` once the tooling PR adds it, and with `nice -n 10` until then.
+- **Run every heavy step through `yarn heavy-run <command>`.** It runs one at a time across Shakil's projects, at low priority, and records what it started. It shares its lock with CT Admin's `heavy-run`.
 - **Agents start servers on port 3100 only.** Port 3000 is Shakil's.
 - **Never leave a server or watcher running between steps,** in the background or not.
 - **Keep parallelism low.** Test files run one at a time: they share the local database.
-- **Clean up before you report,** with `cleanup:local` once it exists, and end each report with "Local cleanup: done", or say what's still running and why.
+- **Clean up before you report,** with `yarn cleanup:local`, and end each report with "Local cleanup: done", or say what's still running and why.
 
 ## Worktrees and disk
 
 - **Work in a second worktree only for a parallel PR.**
-- **Agents run `worktree:cleanup --dry-run` at the start of each new task,** once the tooling PR adds it, and report what it would remove.
-- **Run `clean` after a PR is merged.** Never delete `node_modules` mid-task.
+- **Agents run `yarn worktree:cleanup --dry-run` at the start of each new task,** and report what it would remove.
+- **Run `yarn clean` after a PR is merged.** Never delete `node_modules` mid-task.
 
 ## Where code goes
 

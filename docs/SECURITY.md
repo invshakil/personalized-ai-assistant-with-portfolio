@@ -50,13 +50,13 @@ The booking form with `/api/booking/*`, and the trip page `/trips/<slug>`, need 
 
 ## Automated checks
 
-| Check                        | Status                                      |
-| ---------------------------- | ------------------------------------------- |
-| Lint, format, typecheck      | Run in CI on every PR and on push to `main` |
-| `npm audit` (high, critical) | Run by hand before a PR. Not in CI yet      |
-| Tests, build                 | Run by hand before a PR. Not in CI yet      |
-| Dependabot, CodeQL           | Not set up yet                              |
-| Branch protection on `main`  | Off. The PR rule is agreed, not enforced    |
+| Check                       | Status                                      |
+| --------------------------- | ------------------------------------------- |
+| Lint, format, typecheck     | Run in CI on every PR and on push to `main` |
+| `yarn audit:high`           | Run by hand before a PR. Not in CI yet      |
+| Tests, build                | Run by hand before a PR. Not in CI yet      |
+| Dependabot, CodeQL          | Not set up yet                              |
+| Branch protection on `main` | Off. The PR rule is agreed, not enforced    |
 
 What changes this, and when, is in [STATUS.md](STATUS.md#standards-rollout).
 

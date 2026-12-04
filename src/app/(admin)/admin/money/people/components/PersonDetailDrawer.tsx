@@ -1,32 +1,7 @@
 import { Box, CircularProgress, Drawer } from "@mui/material";
-import type {
-  BeneficiaryDetail,
-  MoneyAccountRow,
-  ObligationDirection,
-  ObligationRow,
-  ObligationType,
-} from "@/types";
+import type { BeneficiaryDetail, MoneyAccountRow, ObligationRow } from "@/types";
 import PersonDetailContent from "./PersonDetailContent";
-
-type ObligationForm = {
-  type: ObligationType;
-  direction: ObligationDirection;
-  amount: string;
-  frequency: string;
-  startDate: string;
-  notes: string;
-};
-
-type PaymentForm = {
-  amount: string;
-  date: string;
-  accountTypeId: string; // filter only
-  accountId: string;
-  obligationId: string;
-  direction: "DEBIT" | "CREDIT";
-  /** Fee the account charges on top (৳) — booked as a linked expense. */
-  fee: string;
-};
+import type { DiscountControls, ObligationForm, PaymentForm } from "../types";
 
 interface Props {
   open: boolean;
@@ -56,6 +31,8 @@ interface Props {
   onEditAmountChange: (value: string) => void;
   onSaveObligation: (o: ObligationRow) => void;
   onDeleteObligation: (o: ObligationRow) => void;
+  discount: DiscountControls;
+  statementUrl: string;
   detailError: string | null;
   onClose: () => void;
 }

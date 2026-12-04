@@ -22,12 +22,12 @@
 
 ## Checks run
 
-- [ ] `npm run lint`, with 0 warnings in the files this PR changes
-- [ ] `npx tsc --noEmit`
-- [ ] `npm run format:check`
-- [ ] `npm test`
-- [ ] `npm run build`
-- [ ] `npm audit --omit=dev --audit-level=high`
+- [ ] `yarn lint`, with 0 warnings in the files this PR changes
+- [ ] `yarn typecheck`
+- [ ] `yarn format:check`
+- [ ] `yarn test`
+- [ ] `yarn build`
+- [ ] `yarn audit:high`
 - [ ] Code review, in a fresh session
 - [ ] Security audit, in a fresh session (code PRs only)
 - [ ] Manual OK from Shakil
