@@ -548,7 +548,7 @@ One workflow, `.github/workflows/deploy.yml`, with two jobs.
 
 The server's `.env.local` holds every real credential. GitHub holds only the SSH connection details and the deploy path, as repository secrets. Memory limits are set through `NODE_OPTIONS` because the droplet is small.
 
-On the droplet, Nginx proxies the domain to the Next.js process on port 3000, Certbot manages the certificate, PM2 keeps the process running, and PostgreSQL runs locally. The server also needs `pg_dump` and `pg_restore` for backups. One-time server setup (Node 22, Nginx, Certbot, PostgreSQL, PM2, a swap file) is done by hand as root; the swap commands are in the comments of `deploy.yml`.
+On the droplet, Nginx proxies the domain to the Next.js process on port 3000, Certbot manages the certificate, PM2 keeps the process running, and PostgreSQL runs locally. The server also needs `pg_dump` and `pg_restore` for backups. One-time server setup (Node 22.13 or newer, Nginx, Certbot, PostgreSQL, PM2, a swap file) is done by hand as root; the swap commands are in the comments of `deploy.yml`.
 
 The local pre-commit hook is husky running lint-staged: ESLint and Prettier on the staged files. `yarn install` sets it up.
 
