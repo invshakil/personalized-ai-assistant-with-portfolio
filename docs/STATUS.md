@@ -183,5 +183,5 @@ The repo is being brought to the standard of Shakil's CT Admin project, in seven
 Things PR 4 and PR 7 need to know:
 
 - `scripts/apply-migration.ts` is not a one-off: it's how a migration is applied to the local database. See [ARCHITECTURE.md](ARCHITECTURE.md#local-development).
-- The deploy runs Yarn as `corepack yarn`, so the droplet needs only Node 22 with corepack, which ships with it.
+- The deploy runs Yarn as `corepack yarn`, so the droplet needs only Node 22.13 or newer with corepack, which ships with it. Yarn 1 refuses to install on an older Node: see [the decision](decisions/2026-12-04-node-22-13-is-the-minimum.md).
 - The deploy runs `yarn seed` each time. It sets the admin password from the environment again, and would re-run the property seed if the database ever held fewer than 13 units. PR 4 takes it out of the deploy.

@@ -525,7 +525,7 @@ All values live in `.env.local`, which is not committed. `.env.example` lists ev
 ## Local development
 
 - `yarn dev` starts the app. `yarn seed` creates the admin user; `seed:financial`, `seed:money` and `seed:solar` load module data.
-- `yarn test` runs every `*.test.ts` under `src/` with `node:test`. Some suites are integration tests against the development database; they tag their rows and clean up after themselves. `yarn test:money` and `yarn test:booking` run one suite each.
+- `yarn test` runs every `*.test.ts` under `src/` and `scripts/` with `node:test`. Some suites are integration tests against the development database; they tag their rows and clean up after themselves. `yarn test:money` and `yarn test:booking` run one suite each.
 - The local database has no migration baseline, so `prisma migrate dev` fails there. Apply a new migration locally with `scripts/apply-migration.ts`. Production uses `prisma migrate deploy`.
 - `scripts/money.ts` is a command-line front end to the Money services.
 
