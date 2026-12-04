@@ -100,7 +100,17 @@ jobs:
 
             echo "==> Installing dependencies"
             # Yarn comes from corepack, which ships with Node, at the version in package.json.
-            NODE_OPTIONS="--max-old-space-size=512" corepack yarn install --frozen-lockfile
+            # A retry is quicker: what finished downloading is already in Yarn's cache.
+            installed=false
+            for i in 1 2 3; do
+              if NODE_OPTIONS="--max-old-space-size=512" corepack yarn install --frozen-lockfile; then
+                installed=true
+                break
+              fi
+              echo "yarn install failed (attempt $i/3), retrying in 10s..."
+              sleep 10
+            done
+            [ "$installed" = true ] || { echo "yarn install failed after 3 attempts"; exit 1; }
 
             echo "==> Generating Prisma client"
             npx prisma generate
