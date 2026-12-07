@@ -3,6 +3,7 @@
 // from/to); operational snapshots are point-in-time. Read-only. Money is BDT.
 import { db } from "@/lib/db";
 import { toNum } from "./_serializers";
+import { getServiceRevenue } from "./serviceRevenue";
 import {
   resolveRange,
   monthYearWhere,
@@ -152,12 +153,19 @@ export async function getCollectionByMethod(input: RangeInput = {}) {
   };
 }
 
-/** Recurring revenue from add-on services (WiFi, parking, …). Current state. */
-export async function getServiceRevenueReport() {
-  const rows = await db.tenantService.findMany({
-    where: { isActive: true },
-    select: { monthlyFee: true, service: { select: { name: true } } },
-  });
+/**
+ * Add-on services (WiFi, parking, …): who has each one now and what it brings
+ * in a month, plus what it billed over the period (default this year), with the
+ * same rules as the Services page.
+ */
+export async function getServiceRevenueReport(input: RangeInput = {}) {
+  const [rows, billed] = await Promise.all([
+    db.tenantService.findMany({
+      where: { isActive: true, tenant: { isActive: true, tenantStatus: "CURRENT" } },
+      select: { monthlyFee: true, service: { select: { name: true } } },
+    }),
+    getServiceRevenue(input),
+  ]);
   const byService = new Map<string, { activeTenants: number; monthlyRevenue: number }>();
   for (const r of rows) {
     const e = byService.get(r.service.name) ?? { activeTenants: 0, monthlyRevenue: 0 };
@@ -165,11 +173,19 @@ export async function getServiceRevenueReport() {
     e.monthlyRevenue += toNum(r.monthlyFee);
     byService.set(r.service.name, e);
   }
-  const services = Array.from(byService.entries())
-    .map(([service, v]) => ({ service, ...v }))
-    .sort((a, b) => b.monthlyRevenue - a.monthlyRevenue);
+  const services = billed.services
+    .map((b) => ({
+      service: b.name,
+      activeTenants: byService.get(b.name)?.activeTenants ?? 0,
+      monthlyRevenue: byService.get(b.name)?.monthlyRevenue ?? 0,
+      billedInPeriod: b.total,
+    }))
+    .filter((s) => s.activeTenants > 0 || s.billedInPeriod > 0)
+    .sort((a, b) => b.billedInPeriod - a.billedInPeriod || b.monthlyRevenue - a.monthlyRevenue);
   return {
+    period: billed.label,
     totalMonthlyRevenue: services.reduce((s, x) => s + x.monthlyRevenue, 0),
+    totalBilledInPeriod: billed.total,
     services,
   };
 }

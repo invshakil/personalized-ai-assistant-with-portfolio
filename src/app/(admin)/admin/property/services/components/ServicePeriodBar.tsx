@@ -1,15 +1,6 @@
 import { Box, TextField } from "@mui/material";
 import SearchableSelect from "@/components/admin/SearchableSelect";
-
-const PERIODS = [
-  { value: "this_month", label: "This month" },
-  { value: "this_year", label: "This year" },
-  { value: "last_12_months", label: "Last 12 months" },
-  { value: "last_year", label: "Last year" },
-  { value: "this_fiscal_year", label: "This fiscal year" },
-  { value: "last_fiscal_year", label: "Last fiscal year" },
-  { value: "all", label: "All time" },
-];
+import { SERVICE_PERIODS as PERIODS } from "../types";
 
 interface ServicePeriodBarProps {
   /** The preset in use; undefined while a custom from/to range is set. */

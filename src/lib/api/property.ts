@@ -17,7 +17,7 @@ import type {
   ServiceRevenueReport,
 } from "@/types";
 
-type TenantFilter = "active" | "inactive" | "external" | "all";
+type TenantFilter = "active" | "inactive" | "external" | "all" | "future";
 
 /** Extra server-side filters for the tenants list (unit, status, name/phone search). */
 export interface TenantListFilters {

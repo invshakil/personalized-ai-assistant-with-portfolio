@@ -16,15 +16,19 @@ export function useServiceCatalog() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      // Only current residents and external members can take a service; past
-      // tenants are left out of the Assign list.
-      const [servicesData, residents, externals] = await Promise.all([
+      // Current and scheduled residents and external members can take a
+      // service; past tenants are left out of the Assign list.
+      const [servicesData, residents, scheduled, externals] = await Promise.all([
         propertyApi.listServices(),
         propertyApi.listTenants("active"),
+        propertyApi.listTenants("future"),
         propertyApi.listTenants("external"),
       ]);
       setServices((servicesData as ServiceEntry[]) ?? []);
-      setTenants([...(residents ?? []), ...(externals ?? [])] as unknown as TenantOption[]);
+      const options = [...(residents ?? []), ...(scheduled ?? []), ...(externals ?? [])];
+      // A scheduled external member is in two lists; keep one of each.
+      const unique = [...new Map(options.map((t) => [t.id, t])).values()];
+      setTenants(unique as unknown as TenantOption[]);
     } finally {
       setLoading(false);
     }

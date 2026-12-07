@@ -1,10 +1,11 @@
 import { auth } from "@/lib/auth";
 import { NextRequest } from "next/server";
+import { withApiError } from "@/lib/apiRoute";
 import { getServiceRevenue } from "@/services/property";
 
 // GET /api/admin/property/services/revenue?period=<token>&from=YYYY-MM-DD&to=YYYY-MM-DD
 // What each service billed per month over the period (default: this year).
-export async function GET(req: NextRequest) {
+export const GET = withApiError(async (req: NextRequest) => {
   const session = await auth();
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -15,4 +16,4 @@ export async function GET(req: NextRequest) {
     to: sp.get("to") ?? undefined,
   });
   return Response.json({ data });
-}
+});

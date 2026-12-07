@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { endTenantServices, removeUnpaidBillsFrom } from "./tenantLeaving";
+import { closeOutTenant, reopenTenantServices } from "./tenantLeaving";
 import { toNum, toIso } from "./_serializers";
 import { recordLinkedEntry } from "@/services/money";
 
@@ -490,12 +490,8 @@ export async function deactivateTenant(id: string) {
       where: { id },
       data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate: now },
     });
-    await endTenantServices(id, now, tx);
-    // An external member owes nothing from the month they leave: drop their unpaid
-    // bills from this month on. A resident still owes the month they move out in.
-    if (tenant.isExternal) {
-      await removeUnpaidBillsFrom(id, now.getMonth() + 1, now.getFullYear(), tx);
-    }
+    // Ends their services; an external member's unpaid bills from this month go too.
+    await closeOutTenant({ id, isExternal: tenant.isExternal }, now, tx);
     if (shouldPromote && futureTenant) {
       await tx.tenant.update({ where: { id: futureTenant.id }, data: { tenantStatus: "CURRENT" } });
       // Unit stays occupied
@@ -512,11 +508,16 @@ export async function activateTenant(id: string) {
   const tenant = await db.tenant.findUnique({ where: { id } });
   if (!tenant) throw new Error("Not found");
   if (tenant.isActive) throw new Error("Tenant is already active");
-  await db.tenant.update({
-    where: { id },
-    data: { isActive: true, tenantStatus: "CURRENT", moveOutDate: null },
+  const leftOn = tenant.moveOutDate;
+  const servicesReopened = await db.$transaction(async (tx) => {
+    await tx.tenant.update({
+      where: { id },
+      data: { isActive: true, tenantStatus: "CURRENT", moveOutDate: null },
+    });
+    // The services that ended when they left come back with them.
+    return leftOn ? reopenTenantServices(id, leftOn, tx) : 0;
   });
-  return { ok: true };
+  return { ok: true, servicesReopened };
 }
 
 export async function getMoveOutPreview(id: string, moveOutDate: string) {
@@ -575,7 +576,7 @@ export interface Settlement {
 export async function settleMoveOut(id: string, moveOutDate: string, settlements: Settlement[]) {
   const tenant = await db.tenant.findUnique({
     where: { id },
-    select: { id: true, unitId: true, advanceAmount: true, advancePaid: true },
+    select: { id: true, unitId: true, isExternal: true, advanceAmount: true, advancePaid: true },
   });
   if (!tenant) throw new Error("Not found");
 
@@ -628,7 +629,7 @@ export async function settleMoveOut(id: string, moveOutDate: string, settlements
       },
     });
 
-    await endTenantServices(id, new Date(moveOutDate), tx);
+    await closeOutTenant({ id, isExternal: tenant.isExternal }, new Date(moveOutDate), tx);
 
     if (tenant.unitId) {
       await tx.unit.update({ where: { id: tenant.unitId }, data: { isOccupied: false } });
@@ -767,7 +768,7 @@ export async function autoDeactivateExpired() {
   const now = new Date();
   const expired = await db.tenant.findMany({
     where: { isActive: true, tenantStatus: "CURRENT", leaseEndDate: { lt: now } },
-    select: { id: true, unitId: true },
+    select: { id: true, unitId: true, isExternal: true },
   });
 
   if (expired.length === 0) return { deactivated: 0, promoted: 0 };
@@ -791,7 +792,7 @@ export async function autoDeactivateExpired() {
         where: { id: tenant.id },
         data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate: now },
       });
-      await endTenantServices(tenant.id, now, tx);
+      await closeOutTenant(tenant, now, tx);
       if (shouldPromote && futureTenant) {
         await tx.tenant.update({
           where: { id: futureTenant.id },

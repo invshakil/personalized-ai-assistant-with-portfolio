@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { propertyApi } from "@/lib/api/property";
 import type { ServiceRevenueReport } from "@/types";
+import { SERVICE_PERIODS } from "../types";
 
 export const DEFAULT_PERIOD = "this_year";
 
@@ -12,7 +13,10 @@ export function useServiceRevenue() {
   const pathname = usePathname();
   const from = searchParams.get("from") ?? undefined;
   const to = searchParams.get("to") ?? undefined;
-  const period = from || to ? undefined : (searchParams.get("period") ?? DEFAULT_PERIOD);
+  const asked = searchParams.get("period");
+  // An unknown token in the URL falls back to the default, as the server does.
+  const preset = SERVICE_PERIODS.find((p) => p.value === asked)?.value ?? DEFAULT_PERIOD;
+  const period = from || to ? undefined : preset;
 
   const [report, setReport] = useState<ServiceRevenueReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,15 +36,21 @@ export function useServiceRevenue() {
     [searchParams, pathname, router]
   );
 
+  // Each date keystroke starts a request; only the latest one may land.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      setReport(await propertyApi.serviceRevenue({ period, from, to }));
+      const next = await propertyApi.serviceRevenue({ period, from, to });
+      if (request === latest.current) setReport(next);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not load service revenue");
+      if (request === latest.current) {
+        setError(e instanceof Error ? e.message : "Could not load service revenue");
+      }
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [period, from, to]);
 

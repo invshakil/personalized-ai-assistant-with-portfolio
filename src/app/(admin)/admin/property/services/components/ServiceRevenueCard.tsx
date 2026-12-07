@@ -34,7 +34,7 @@ export default function ServiceRevenueCard({ services, report }: ServiceRevenueC
   const rows = services
     .map((s) => ({
       name: s.name,
-      tenants: s.tenants.length,
+      tenants: s.assignedCount,
       monthly: serviceRevenue(s),
       billed: billed.get(s.id) ?? 0,
     }))
@@ -52,7 +52,8 @@ export default function ServiceRevenueCard({ services, report }: ServiceRevenueC
               {report ? fmt(report.total) : "…"}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              billed {report ? `in ${report.label}` : ""} · {fmt(monthlyNow)}/mo now
+              billed {report ? `in ${report.label}` : ""} (from service dates) · {fmt(monthlyNow)}
+              /mo now
             </Typography>
           </Box>
         </Box>

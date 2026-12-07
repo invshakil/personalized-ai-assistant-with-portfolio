@@ -25,7 +25,7 @@ export function useTenantActivation(
   function activateTenant(id: string, name: string) {
     openConfirm(
       "Re-activate Tenant",
-      `Re-activate ${name}? Their record will be restored as active. You can then assign them to a unit.`,
+      `Re-activate ${name}? Their record will be restored as active, with the services they had when they left. You can then assign them to a unit.`,
       async () => {
         await propertyApi.activateTenant(id);
         await reloadInactive();
@@ -38,7 +38,7 @@ export function useTenantActivation(
   function deleteExternalMember(id: string, name: string) {
     openConfirm(
       "Delete member permanently",
-      `Delete ${name} for good? Their unpaid bills, services and documents are deleted too, and this can't be undone. A member with money recorded on a bill can't be deleted.`,
+      `Delete ${name} for good? Their unpaid bills, services and documents are deleted too, and this can't be undone. A member with money recorded on a bill, or an advance not yet settled, can't be deleted.`,
       async () => {
         await propertyApi.deleteExternalMember(id);
         await reloadInactive();

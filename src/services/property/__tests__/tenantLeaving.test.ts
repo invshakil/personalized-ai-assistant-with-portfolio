@@ -7,12 +7,14 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "@/lib/db";
 import {
+  activateTenant,
   deactivateTenant,
   deleteExternalMember,
   generatePayments,
   getServiceRevenue,
   getServices,
 } from "@/services/property";
+import { endTenantServices } from "@/services/property/tenantLeaving";
 
 const TAG = `zz-test-svc-${Date.now()}`;
 const now = new Date();
@@ -168,4 +170,90 @@ test("the revenue report bills each month a member had the service", async () =>
   assert.equal(report.months.length, 3);
   assert.deepEqual(row?.byMonth, [500, 500, 500]);
   assert.equal(row?.total, 1500);
+});
+
+test("re-activating a tenant brings back the services they had when they left", async () => {
+  const id = await member("comeback");
+  // One assignment per tenant and service, so the earlier one is on another service.
+  const other = (await db.addOnService.create({ data: { name: `${TAG}-laundry` } })).id;
+  const earlier = await db.tenantService.create({
+    data: {
+      tenantId: id,
+      serviceId: other,
+      monthlyFee: 300,
+      startDate: new Date(now.getFullYear() - 1, 0, 1),
+      endDate: new Date(now.getFullYear() - 1, 5, 30),
+      isActive: false,
+    },
+  });
+  await deactivateTenant(id);
+  await activateTenant(id);
+  const rows = await db.tenantService.findMany({ where: { tenantId: id } });
+  const reopened = rows.find((r) => r.id !== earlier.id);
+  assert.equal(reopened?.isActive, true);
+  assert.equal(reopened?.endDate, null);
+  // A service that had ended before they left stays ended.
+  assert.equal(rows.find((r) => r.id === earlier.id)?.isActive, false);
+});
+
+test("ending services keeps an end date that was already earlier", async () => {
+  const id = await member("early-end");
+  const early = new Date(now.getFullYear() - 1, 2, 31);
+  await db.tenantService.updateMany({ where: { tenantId: id }, data: { endDate: early } });
+  await endTenantServices(id, now);
+  const row = await db.tenantService.findFirst({ where: { tenantId: id } });
+  assert.equal(row?.isActive, false);
+  assert.equal(row?.endDate?.getTime(), early.getTime());
+});
+
+test("deleting a member is refused while they hold an unsettled advance", async () => {
+  const id = await member("del-advance");
+  await db.tenant.update({
+    where: { id },
+    data: { isActive: false, advancePaid: true, advanceAmount: 1000, advanceSettled: false },
+  });
+  await assert.rejects(deleteExternalMember(id), /advance/);
+  assert.equal(await db.tenant.count({ where: { id } }), 1);
+});
+
+test("a scheduled tenant's service is listed but not counted", async () => {
+  const id = await member("scheduled");
+  await db.tenant.update({ where: { id }, data: { tenantStatus: "FUTURE" } });
+  const service = (await getServices()).find((s) => s.id === serviceId);
+  assert.equal(service?.tenants.find((t) => t.tenantId === id)?.scheduled, true);
+  assert.equal(service?.tenants.filter((t) => !t.scheduled).length, service?.assignedCount);
+});
+
+test("an external member's expired lease drops their later unpaid bills", async () => {
+  const id = await member("ext-lease");
+  await db.tenant.update({
+    where: { id },
+    data: { tenantStatus: "CURRENT", leaseEndDate: new Date(2098, 3, 15) },
+  });
+  await bill(id, { month: 5, year: 2098 });
+  await generatePayments(6, 2098);
+  assert.equal(await db.payment.count({ where: { tenantId: id, year: 2098, month: 5 } }), 0);
+  const tenant = await db.tenant.findUnique({ where: { id } });
+  assert.equal(tenant?.isActive, false);
+});
+
+test("the revenue report doesn't bill an external member for the month they leave", async () => {
+  const own = (await db.addOnService.create({ data: { name: `${TAG}-parking` } })).id;
+  const id = await member("rev-leaver");
+  await db.tenantService.updateMany({ where: { tenantId: id }, data: { serviceId: own } });
+  await deactivateTenant(id);
+  const report = await getServiceRevenue({ period: "this_month" });
+  assert.equal(report.services.find((s) => s.id === own)?.total, 0);
+});
+
+test("last 3 months is three calendar months, ending this one", async () => {
+  const report = await getServiceRevenue({ period: "last_3_months" });
+  assert.equal(report.months.length, 3);
+  const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  assert.equal(report.months[2], key);
+});
+
+test("a period longer than 20 years is refused", async () => {
+  await assert.rejects(getServiceRevenue({ from: "1900-01-01" }), /20 years/);
+  await assert.rejects(getServiceRevenue({ from: "not-a-date" }), /must be dates/);
 });
