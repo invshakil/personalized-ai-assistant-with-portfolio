@@ -1,12 +1,20 @@
 import { IconButton, Tooltip } from "@mui/material";
-import { ArrowLeftRight, ExternalLink, MapPin, Pencil, UserPlus, UserX } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ExternalLink,
+  MapPin,
+  Pencil,
+  Trash2,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 import Link from "next/link";
 import type { UnitWithTenant } from "@/types";
 
 type TenantServices = NonNullable<UnitWithTenant["tenant"]>["services"];
 
-interface TenantRowActionsProps {
-  row: UnitWithTenant;
+/** The actions a tenant row can offer; the optional ones show only where they apply. */
+export interface TenantRowActionHandlers {
   onEdit: (row: UnitWithTenant) => void;
   onDeactivate: (id: string, name: string) => void;
   onActivate: (id: string, name: string) => void;
@@ -17,6 +25,8 @@ interface TenantRowActionsProps {
     currentUnitId: string,
     services: TenantServices
   ) => void;
+  /** Permanently delete a past external member. */
+  onDelete?: (id: string, name: string) => void;
 }
 
 export default function TenantRowActions({
@@ -26,7 +36,8 @@ export default function TenantRowActions({
   onActivate,
   onAssignUnit,
   onMoveTenant,
-}: TenantRowActionsProps) {
+  onDelete,
+}: TenantRowActionHandlers & { row: UnitWithTenant }) {
   const t = row.tenant!;
   const isAssignedCurrentTenant = !row.id.startsWith("unassigned-") && t.tenantStatus === "CURRENT";
 
@@ -74,6 +85,13 @@ export default function TenantRowActions({
         <Tooltip title="Re-activate">
           <IconButton size="small" color="success" onClick={() => onActivate(t.id, t.name)}>
             <UserPlus size={15} />
+          </IconButton>
+        </Tooltip>
+      )}
+      {onDelete && t.isExternal && !t.isActive && (
+        <Tooltip title="Delete permanently">
+          <IconButton size="small" color="error" onClick={() => onDelete(t.id, t.name)}>
+            <Trash2 size={15} />
           </IconButton>
         </Tooltip>
       )}

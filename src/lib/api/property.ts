@@ -14,6 +14,7 @@ import type {
   MoveTenantInput,
   OneOffCharge,
   Voucher,
+  ServiceRevenueReport,
 } from "@/types";
 
 type TenantFilter = "active" | "inactive" | "external" | "all";
@@ -46,6 +47,8 @@ export const propertyApi = {
   activateTenant: (id: string) => apiPost(`/property/tenants/${id}/activate`),
   deactivateTenant: (id: string, body?: unknown) =>
     apiPost(`/property/tenants/${id}/deactivate`, body),
+  /** Permanently delete a past external member (refused if any bill has money on it). */
+  deleteExternalMember: (id: string) => apiDelete(`/property/tenants/${id}`),
   addRentChange: (id: string, body: unknown) =>
     apiPost(`/property/tenants/${id}/rent-change`, body),
   moveTenant: (id: string, body: MoveTenantInput) => apiPost(`/property/tenants/${id}/move`, body),
@@ -117,6 +120,8 @@ export const propertyApi = {
 
   // ── Services + per-tenant assignment ──────────────────────────────────────
   listServices: () => apiGet("/property/services"),
+  serviceRevenue: (params: { period?: string; from?: string; to?: string }) =>
+    apiGet<ServiceRevenueReport>("/property/services/revenue", { params }),
   createService: (body: unknown) => apiPost("/property/services", body),
   updateService: (id: string, body: unknown) => apiPut(`/property/services/${id}`, body),
   deleteService: (id: string) => apiDelete(`/property/services/${id}`),

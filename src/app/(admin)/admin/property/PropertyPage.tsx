@@ -156,6 +156,7 @@ export default function PropertyPage() {
               onEdit={openTenantEdit}
               onDeactivate={activation.deactivateTenant}
               onActivate={activation.activateTenant}
+              onDelete={activation.deleteExternalMember}
             />
           )}
         </Box>

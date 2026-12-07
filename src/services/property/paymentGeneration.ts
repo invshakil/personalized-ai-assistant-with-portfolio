@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { toNum } from "./_serializers";
 import { computeRentDue } from "./oneOffCharges";
+import { endTenantServices } from "./tenantLeaving";
 
 export async function generatePayments(month: number, year: number) {
   const monthStart = new Date(year, month - 1, 1);
@@ -65,14 +66,13 @@ export async function generatePayments(month: number, year: number) {
     defaultMoveOut.setDate(defaultMoveOut.getDate() - 1);
     for (const o of outgoing) {
       // unitId stays set on the occupant, so the unit remains occupied.
-      await db.tenant.update({
-        where: { id: o.id },
-        data: {
-          isActive: false,
-          tenantStatus: "PAST",
-          unitId: null,
-          moveOutDate: o.moveOutDate ?? defaultMoveOut,
-        },
+      const moveOutDate = o.moveOutDate ?? defaultMoveOut;
+      await db.$transaction(async (tx) => {
+        await tx.tenant.update({
+          where: { id: o.id },
+          data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate },
+        });
+        await endTenantServices(o.id, moveOutDate, tx);
       });
       movedOut++;
     }
@@ -89,16 +89,13 @@ export async function generatePayments(month: number, year: number) {
     select: { id: true, unitId: true, leaseEndDate: true, moveOutDate: true },
   });
   for (const t of expiredLeases) {
+    const moveOutDate = t.moveOutDate ?? (t.leaseEndDate as Date);
     await db.$transaction(async (tx) => {
       await tx.tenant.update({
         where: { id: t.id },
-        data: {
-          isActive: false,
-          tenantStatus: "PAST",
-          unitId: null,
-          moveOutDate: t.moveOutDate ?? t.leaseEndDate,
-        },
+        data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate },
       });
+      await endTenantServices(t.id, moveOutDate, tx);
       // No successor was promoted into this unit above, so it is now vacant.
       if (t.unitId) {
         await tx.unit.update({ where: { id: t.unitId }, data: { isOccupied: false } });
@@ -108,15 +105,26 @@ export async function generatePayments(month: number, year: number) {
   }
 
   // Clean up stale PENDING payments for tenants who are not occupying this month:
-  // either not yet moved in, or already moved out before the month began. Only
-  // untouched PENDING rows are removed — anything with cash/advance recorded stays.
+  // either not yet moved in, or already moved out before the month began. A past
+  // external member owes nothing for the month they left either. Only untouched
+  // PENDING rows are removed — anything with cash/advance recorded stays.
   const stalePayments = await db.payment.findMany({
     where: {
       month,
       year,
       status: "PENDING",
+      amountPaid: 0,
+      advanceApplied: 0,
       tenant: {
-        OR: [{ moveInDate: { gt: monthEnd } }, { moveOutDate: { lt: monthStart } }],
+        OR: [
+          { moveInDate: { gt: monthEnd } },
+          { moveOutDate: { lt: monthStart } },
+          {
+            isExternal: true,
+            isActive: false,
+            OR: [{ moveOutDate: null }, { moveOutDate: { lte: monthEnd } }],
+          },
+        ],
       },
     },
     select: { id: true },

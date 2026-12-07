@@ -12,6 +12,7 @@ interface ExternalTabContentProps {
   onEdit: (row: UnitWithTenant) => void;
   onDeactivate: (id: string, name: string) => void;
   onActivate: (id: string, name: string) => void;
+  onDelete: (id: string, name: string) => void;
 }
 
 export default function ExternalTabContent({
@@ -23,6 +24,7 @@ export default function ExternalTabContent({
   onEdit,
   onDeactivate,
   onActivate,
+  onDelete,
 }: ExternalTabContentProps) {
   return (
     <>
@@ -47,6 +49,7 @@ export default function ExternalTabContent({
           onEdit={onEdit}
           onDeactivate={onDeactivate}
           onActivate={onActivate}
+          onDelete={onDelete}
         />
       )}
     </>

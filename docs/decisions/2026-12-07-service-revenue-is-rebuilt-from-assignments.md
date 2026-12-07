@@ -1,0 +1,9 @@
+# Service revenue is rebuilt from assignments, and leaving ends a tenant's services
+
+**The Services page's "billed in a period" comes from each service assignment's dates and fee, not from payments. Every way a tenant leaves ends their services, and a past external member can be deleted only when no bill has money on it** (Shakil chose the options, Claude the design, 7 Dec 2026).
+
+- **Why rebuilt:** a payment is one total per tenant per month (rent, services, charges, carry-forward), so no table says how much of it was WiFi. The assignments already hold the fee and the dates, and payment generation bills a service for every month it overlaps the tenant's stay, so the same rule gives the same amounts. It is what was billed, not what was collected.
+- **Why services end on leaving:** only the move-out settlement and a unit move ended services. Deactivating, an expired lease and a handover during payment generation left them active, so the Services page counted past tenants (WiFi showed 9 tenants with 5 current). A migration ends the leftovers on each tenant's move-out date, and the page counts only current tenants as a second guard.
+- **Why an external member's bills go:** an external member pays only for services, so Shakil chose that one who leaves owes nothing from that month on. Their untouched bills are deleted; a bill with money on it stays. A resident still owes the month they move out in, as before.
+- **Why deleting is refused with money recorded:** deleting a paid bill would change income history and the property reports. Such a member stays as a past member.
+- **Instead of:** storing a per-service split on each payment. That needs a schema change and a backfill, and it would still be wrong for months already billed. Worth revisiting if fees start changing often, since an assignment keeps one fee.

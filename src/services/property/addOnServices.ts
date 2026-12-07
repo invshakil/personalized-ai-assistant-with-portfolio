@@ -6,7 +6,9 @@ export async function getServices() {
     orderBy: { name: "asc" },
     include: {
       tenants: {
-        where: { isActive: true },
+        // Only tenants who are here now: a past tenant's leftover row, or a
+        // scheduled tenant who hasn't moved in, is not billed this month.
+        where: { isActive: true, tenant: { isActive: true, tenantStatus: "CURRENT" } },
         include: { tenant: { select: { id: true, tenantCode: true, name: true } } },
       },
     },

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { endTenantServices, removeUnpaidBillsFrom } from "./tenantLeaving";
 import { toNum, toIso } from "./_serializers";
 import { recordLinkedEntry } from "@/services/money";
 
@@ -466,7 +467,7 @@ export async function updateTenant(id: string, input: UpdateTenantInput) {
 export async function deactivateTenant(id: string) {
   const tenant = await db.tenant.findUnique({
     where: { id },
-    select: { unitId: true, tenantStatus: true },
+    select: { unitId: true, tenantStatus: true, isExternal: true },
   });
   if (!tenant) throw new Error("Not found");
 
@@ -489,6 +490,12 @@ export async function deactivateTenant(id: string) {
       where: { id },
       data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate: now },
     });
+    await endTenantServices(id, now, tx);
+    // An external member owes nothing from the month they leave: drop their unpaid
+    // bills from this month on. A resident still owes the month they move out in.
+    if (tenant.isExternal) {
+      await removeUnpaidBillsFrom(id, now.getMonth() + 1, now.getFullYear(), tx);
+    }
     if (shouldPromote && futureTenant) {
       await tx.tenant.update({ where: { id: futureTenant.id }, data: { tenantStatus: "CURRENT" } });
       // Unit stays occupied
@@ -621,10 +628,7 @@ export async function settleMoveOut(id: string, moveOutDate: string, settlements
       },
     });
 
-    await tx.tenantService.updateMany({
-      where: { tenantId: id, isActive: true },
-      data: { isActive: false, endDate: new Date(moveOutDate) },
-    });
+    await endTenantServices(id, new Date(moveOutDate), tx);
 
     if (tenant.unitId) {
       await tx.unit.update({ where: { id: tenant.unitId }, data: { isOccupied: false } });
@@ -787,6 +791,7 @@ export async function autoDeactivateExpired() {
         where: { id: tenant.id },
         data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate: now },
       });
+      await endTenantServices(tenant.id, now, tx);
       if (shouldPromote && futureTenant) {
         await tx.tenant.update({
           where: { id: futureTenant.id },

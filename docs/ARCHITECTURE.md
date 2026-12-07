@@ -379,6 +379,8 @@ Service folder: `src/services/property/`. API: `/api/admin/property/*`.
 - Monthly payments generate on page load. Generation is idempotent and applies pending `RentChange` rows first. `rentDue` is base rent + services + one-off charges + carry-forward, minus vouchers.
 - A tenant's advance is a BDT amount that can be applied in part to any month. Editing the advance can post only the difference to a Money account.
 - Move-out is two steps: preview the settlement, then confirm.
+- Every way a tenant leaves (deactivate, lease expiry, a handover during payment generation, the move-out settlement) ends their services, through `tenantLeaving.ts`. An external member who leaves also loses their unpaid bills from that month on; a resident still owes the month they move out in. A past external member with no money on any bill can be deleted for good (`DELETE /api/admin/property/tenants/[id]`).
+- The Services page shows what each service billed over a period (`GET /api/admin/property/services/revenue`). Payments store one total per tenant per month, so the split is rebuilt from each assignment's dates and the tenant's stay, the way payment generation bills it. An assignment keeps one fee and one start date, so a fee change or a re-assignment rewrites its earlier months too.
 - Receipts are A4 PDFs with a tenant copy and an owner copy (`GET /api/admin/property/payments/[id]/receipt`), numbered `RCP-YYYY-NNNN`.
 
 ### Financial Tracker (`/admin/finance`)
