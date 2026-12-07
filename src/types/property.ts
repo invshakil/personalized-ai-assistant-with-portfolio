@@ -322,3 +322,13 @@ export interface DashboardStats {
   monthlyRentExpected: number;
   overdueCount: number;
 }
+
+/** What each add-on service billed per month over a period. */
+export interface ServiceRevenueReport {
+  /** Human-readable period, e.g. "2026" or "last 12 months". */
+  label: string;
+  /** "YYYY-MM", one per month in the period. */
+  months: string[];
+  services: { id: string; name: string; total: number; byMonth: number[] }[];
+  total: number;
+}

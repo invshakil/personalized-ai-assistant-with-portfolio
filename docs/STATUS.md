@@ -127,7 +127,6 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `app/(admin)/admin/property/components/AddTenantDrawer.tsx`                  | 138   |
 | `app/(admin)/admin/property/units/[id]/components/CurrentTenantCard.tsx`     | 135   |
 | `app/(admin)/admin/trips/[id]/components/SettlementDrawer.tsx`               | 131   |
-| `app/(admin)/admin/property/components/TenantTableRow.tsx`                   | 131   |
 | `app/(admin)/admin/trips/[id]/components/SplitEditor.tsx`                    | 130   |
 | `app/(admin)/admin/trips/[id]/components/TripExpenseDrawer.tsx`              | 128   |
 | `app/(admin)/admin/ai-assistant/components/ChatInputRow.tsx`                 | 128   |
@@ -146,6 +145,7 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | `app/(admin)/admin/trips/[id]/components/ExpenseFundingFields.tsx`           | 107   |
 | `app/(admin)/admin/property/payments/components/PaymentRowActionButtons.tsx` | 106   |
 | `app/(admin)/admin/money/import/components/ColumnMappingForm.tsx`            | 105   |
+| `app/(admin)/admin/property/components/TenantTableRow.tsx`                   | 105   |
 | `app/(admin)/admin/property/tenants/[id]/components/TenantPaymentRow.tsx`    | 103   |
 | `app/(admin)/admin/finance/settings/components/SettingsDrawer.tsx`           | 103   |
 | `app/(admin)/admin/property/services/components/ServiceAccordionItem.tsx`    | 101   |

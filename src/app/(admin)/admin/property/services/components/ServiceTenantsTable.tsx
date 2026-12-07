@@ -52,6 +52,7 @@ export default function ServiceTenantsTable({
                 </EntityLink>
                 <Typography variant="caption" color="text.secondary">
                   {t.tenantCode}
+                  {t.scheduled && " · Scheduled, not billed yet"}
                 </Typography>
               </TableCell>
               <TableCell data-label="Monthly Fee">

@@ -6,8 +6,12 @@ export async function getServices() {
     orderBy: { name: "asc" },
     include: {
       tenants: {
-        where: { isActive: true },
-        include: { tenant: { select: { id: true, tenantCode: true, name: true } } },
+        // Active tenants only: a past tenant's leftover row is left out. A
+        // scheduled tenant who hasn't moved in is listed but not counted.
+        where: { isActive: true, tenant: { isActive: true } },
+        include: {
+          tenant: { select: { id: true, tenantCode: true, name: true, tenantStatus: true } },
+        },
       },
     },
   });
@@ -16,12 +20,13 @@ export async function getServices() {
     name: s.name,
     description: s.description,
     isActive: s.isActive,
-    assignedCount: s.tenants.length,
+    assignedCount: s.tenants.filter((ts) => ts.tenant.tenantStatus === "CURRENT").length,
     tenants: s.tenants.map((ts) => ({
       id: ts.id,
       tenantId: ts.tenantId,
       tenantCode: ts.tenant.tenantCode,
       tenantName: ts.tenant.name,
+      scheduled: ts.tenant.tenantStatus !== "CURRENT",
       monthlyFee: toNum(ts.monthlyFee),
       startDate: ts.startDate.toISOString(),
       endDate: toIso(ts.endDate),

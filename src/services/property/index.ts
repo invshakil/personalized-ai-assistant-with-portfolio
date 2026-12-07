@@ -7,6 +7,8 @@ export * from "./paymentGeneration";
 export * from "./transactions";
 export * from "./expenses";
 export * from "./addOnServices";
+export * from "./serviceRevenue";
+export * from "./externalMembers";
 export * from "./oneOffCharges";
 export * from "./vouchers";
 export * from "./rentChanges";

@@ -424,8 +424,8 @@ const propertyReadTools: AiToolDef[] = [
   {
     name: "get_service_revenue",
     description:
-      "Recurring revenue from add-on services (WiFi, parking…): active tenants and monthly revenue per service.",
-    parameters: obj({}),
+      "Add-on services (WiFi, parking…): per service, current tenants and monthly revenue now, plus the amount billed over the period (default this year; an estimate rebuilt from service dates).",
+    parameters: obj({ ...RANGE }),
   },
   {
     name: "get_rent_roll",
@@ -856,7 +856,7 @@ const handlers: Record<string, (input: ToolInput) => Promise<unknown>> = {
   get_property_expense_breakdown: (i) => getPropertyExpenseBreakdown(range(i)),
   get_payee_spend_report: (i) => getPayeeSpendReport(range(i)),
   get_collection_by_method: (i) => getCollectionByMethod(range(i)),
-  get_service_revenue: () => getServiceRevenueReport(),
+  get_service_revenue: (i) => getServiceRevenueReport(range(i)),
   get_rent_roll: () => getRentRoll(),
   get_arrears_report: () => getArrearsReport(),
   get_advance_liability: () => getAdvanceLiabilityReport(),

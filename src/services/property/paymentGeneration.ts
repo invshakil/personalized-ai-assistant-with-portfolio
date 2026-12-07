@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { toNum } from "./_serializers";
 import { computeRentDue } from "./oneOffCharges";
+import { closeOutTenant } from "./tenantLeaving";
 
 export async function generatePayments(month: number, year: number) {
   const monthStart = new Date(year, month - 1, 1);
@@ -49,7 +50,7 @@ export async function generatePayments(month: number, year: number) {
       unitId: { not: null },
       moveInDate: { lte: monthEnd },
     },
-    select: { id: true, unitId: true, moveInDate: true, moveOutDate: true },
+    select: { id: true, unitId: true, isExternal: true, moveInDate: true, moveOutDate: true },
   });
   const byUnit = new Map<string, typeof occupants>();
   for (const t of occupants) {
@@ -65,14 +66,13 @@ export async function generatePayments(month: number, year: number) {
     defaultMoveOut.setDate(defaultMoveOut.getDate() - 1);
     for (const o of outgoing) {
       // unitId stays set on the occupant, so the unit remains occupied.
-      await db.tenant.update({
-        where: { id: o.id },
-        data: {
-          isActive: false,
-          tenantStatus: "PAST",
-          unitId: null,
-          moveOutDate: o.moveOutDate ?? defaultMoveOut,
-        },
+      const moveOutDate = o.moveOutDate ?? defaultMoveOut;
+      await db.$transaction(async (tx) => {
+        await tx.tenant.update({
+          where: { id: o.id },
+          data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate },
+        });
+        await closeOutTenant(o, moveOutDate, tx);
       });
       movedOut++;
     }
@@ -86,19 +86,16 @@ export async function generatePayments(month: number, year: number) {
       tenantStatus: "CURRENT",
       leaseEndDate: { not: null, lt: monthStart },
     },
-    select: { id: true, unitId: true, leaseEndDate: true, moveOutDate: true },
+    select: { id: true, unitId: true, isExternal: true, leaseEndDate: true, moveOutDate: true },
   });
   for (const t of expiredLeases) {
+    const moveOutDate = t.moveOutDate ?? (t.leaseEndDate as Date);
     await db.$transaction(async (tx) => {
       await tx.tenant.update({
         where: { id: t.id },
-        data: {
-          isActive: false,
-          tenantStatus: "PAST",
-          unitId: null,
-          moveOutDate: t.moveOutDate ?? t.leaseEndDate,
-        },
+        data: { isActive: false, tenantStatus: "PAST", unitId: null, moveOutDate },
       });
+      await closeOutTenant(t, moveOutDate, tx);
       // No successor was promoted into this unit above, so it is now vacant.
       if (t.unitId) {
         await tx.unit.update({ where: { id: t.unitId }, data: { isOccupied: false } });
@@ -108,27 +105,45 @@ export async function generatePayments(month: number, year: number) {
   }
 
   // Clean up stale PENDING payments for tenants who are not occupying this month:
-  // either not yet moved in, or already moved out before the month began. Only
-  // untouched PENDING rows are removed — anything with cash/advance recorded stays.
+  // either not yet moved in, or already moved out before the month began. A past
+  // external member owes nothing for the month they left either. Only untouched
+  // PENDING rows are removed: anything with cash, advance or a transaction stays.
+  const nextMonthStart = new Date(year, month, 1);
+  const now = new Date();
+  // A past external member with no move-out date on record: we can't tell which
+  // months they owe, so only this month and later are cleared.
+  const isCurrentOrLater = monthStart >= new Date(now.getFullYear(), now.getMonth(), 1);
   const stalePayments = await db.payment.findMany({
     where: {
       month,
       year,
       status: "PENDING",
+      amountPaid: 0,
+      advanceApplied: 0,
+      transactions: { none: {} },
       tenant: {
-        OR: [{ moveInDate: { gt: monthEnd } }, { moveOutDate: { lt: monthStart } }],
+        OR: [
+          { moveInDate: { gt: monthEnd } },
+          { moveOutDate: { lt: monthStart } },
+          { isExternal: true, isActive: false, moveOutDate: { lt: nextMonthStart } },
+          ...(isCurrentOrLater ? [{ isExternal: true, isActive: false, moveOutDate: null }] : []),
+        ],
       },
     },
     select: { id: true },
   });
   if (stalePayments.length > 0) {
-    const staleIds = stalePayments.map((p) => p.id);
-    // Atomic: dropping the child transactions without the parent payments would
-    // leave payments whose recorded history had been silently erased.
-    await db.$transaction([
-      db.paymentTransaction.deleteMany({ where: { paymentId: { in: staleIds } } }),
-      db.payment.deleteMany({ where: { id: { in: staleIds } } }),
-    ]);
+    // The same untouched-bill rule again at delete time, so a payment recorded
+    // since the lookup above keeps its bill.
+    await db.payment.deleteMany({
+      where: {
+        id: { in: stalePayments.map((p) => p.id) },
+        status: "PENDING",
+        amountPaid: 0,
+        advanceApplied: 0,
+        transactions: { none: {} },
+      },
+    });
   }
 
   const prevMonth = month === 1 ? 12 : month - 1;

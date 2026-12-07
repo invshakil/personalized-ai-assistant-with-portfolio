@@ -13,33 +13,14 @@ import { Building2 } from "lucide-react";
 import type { UnitWithTenant } from "@/types";
 import { mobileCardTableSx } from "@/lib/mobileTableSx";
 import TenantTableRow from "./TenantTableRow";
+import type { TenantRowActionHandlers } from "./TenantRowActions";
 
-type TenantServices = NonNullable<UnitWithTenant["tenant"]>["services"];
-
-interface TenantTableProps {
+interface TenantTableProps extends TenantRowActionHandlers {
   tenants: UnitWithTenant[];
   showUnit: boolean;
-  onEdit: (row: UnitWithTenant) => void;
-  onDeactivate: (id: string, name: string) => void;
-  onActivate: (id: string, name: string) => void;
-  onAssignUnit?: (tenantId: string, tenantName: string, moveInDate: string) => void;
-  onMoveTenant?: (
-    tenantId: string,
-    tenantName: string,
-    currentUnitId: string,
-    services: TenantServices
-  ) => void;
 }
 
-export default function TenantTable({
-  tenants,
-  showUnit,
-  onEdit,
-  onDeactivate,
-  onActivate,
-  onAssignUnit,
-  onMoveTenant,
-}: TenantTableProps) {
+export default function TenantTable({ tenants, showUnit, ...actions }: TenantTableProps) {
   if (tenants.length === 0) {
     return (
       <Box sx={{ textAlign: "center", py: 8 }}>
@@ -70,16 +51,7 @@ export default function TenantTable({
         </TableHead>
         <TableBody>
           {tenants.map((row) => (
-            <TenantTableRow
-              key={row.tenant!.id}
-              row={row}
-              showUnit={showUnit}
-              onEdit={onEdit}
-              onDeactivate={onDeactivate}
-              onActivate={onActivate}
-              onAssignUnit={onAssignUnit}
-              onMoveTenant={onMoveTenant}
-            />
+            <TenantTableRow key={row.tenant!.id} row={row} showUnit={showUnit} actions={actions} />
           ))}
         </TableBody>
       </Table>

@@ -1,18 +1,24 @@
 "use client";
 
-import { Box, Button, CircularProgress } from "@mui/material";
+import { Alert, Box, Button, CircularProgress } from "@mui/material";
 import { Plus } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { useServiceCatalog } from "./hooks/useServiceCatalog";
 import { useServiceAssignment } from "./hooks/useServiceAssignment";
+import { useServiceRevenue } from "./hooks/useServiceRevenue";
 import ServiceRevenueCard from "./components/ServiceRevenueCard";
+import ServiceRevenueByMonth from "./components/ServiceRevenueByMonth";
+import ServicePeriodBar from "./components/ServicePeriodBar";
 import ServiceAccordionList from "./components/ServiceAccordionList";
 import ServiceDrawer from "./components/ServiceDrawer";
 import AssignServiceDrawer from "./components/AssignServiceDrawer";
 
 export default function ServicesPage() {
   const catalog = useServiceCatalog();
-  const assignment = useServiceAssignment(catalog.reload);
+  const revenue = useServiceRevenue();
+  const assignment = useServiceAssignment(async () => {
+    await Promise.all([catalog.reload(), revenue.reload()]);
+  });
 
   return (
     <Box>
@@ -36,7 +42,17 @@ export default function ServicesPage() {
         </Box>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {catalog.services.length > 0 && <ServiceRevenueCard services={catalog.services} />}
+          <ServicePeriodBar
+            period={revenue.period}
+            from={revenue.from}
+            to={revenue.to}
+            setParams={revenue.setParams}
+          />
+          {revenue.error && <Alert severity="error">{revenue.error}</Alert>}
+          {catalog.services.length > 0 && (
+            <ServiceRevenueCard services={catalog.services} report={revenue.report} />
+          )}
+          {revenue.report && <ServiceRevenueByMonth report={revenue.report} />}
           <ServiceAccordionList
             services={catalog.services}
             onEdit={catalog.openEdit}

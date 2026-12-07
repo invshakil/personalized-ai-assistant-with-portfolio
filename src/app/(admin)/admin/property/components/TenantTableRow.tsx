@@ -3,34 +3,15 @@ import EntityLink from "@/components/admin/EntityLink";
 import type { UnitWithTenant } from "@/types";
 import { fmt } from "../types";
 import TenantStatusCell from "./TenantStatusCell";
-import TenantRowActions from "./TenantRowActions";
-
-type TenantServices = NonNullable<UnitWithTenant["tenant"]>["services"];
+import TenantRowActions, { type TenantRowActionHandlers } from "./TenantRowActions";
 
 interface TenantTableRowProps {
   row: UnitWithTenant;
   showUnit: boolean;
-  onEdit: (row: UnitWithTenant) => void;
-  onDeactivate: (id: string, name: string) => void;
-  onActivate: (id: string, name: string) => void;
-  onAssignUnit?: (tenantId: string, tenantName: string, moveInDate: string) => void;
-  onMoveTenant?: (
-    tenantId: string,
-    tenantName: string,
-    currentUnitId: string,
-    services: TenantServices
-  ) => void;
+  actions: TenantRowActionHandlers;
 }
 
-export default function TenantTableRow({
-  row,
-  showUnit,
-  onEdit,
-  onDeactivate,
-  onActivate,
-  onAssignUnit,
-  onMoveTenant,
-}: TenantTableRowProps) {
+export default function TenantTableRow({ row, showUnit, actions }: TenantTableRowProps) {
   const t = row.tenant!;
 
   return (
@@ -117,14 +98,7 @@ export default function TenantTableRow({
         <TenantStatusCell tenant={t} />
       </TableCell>
       <TableCell data-label="Actions">
-        <TenantRowActions
-          row={row}
-          onEdit={onEdit}
-          onDeactivate={onDeactivate}
-          onActivate={onActivate}
-          onAssignUnit={onAssignUnit}
-          onMoveTenant={onMoveTenant}
-        />
+        <TenantRowActions row={row} {...actions} />
       </TableCell>
     </TableRow>
   );
