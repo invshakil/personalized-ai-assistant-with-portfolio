@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { ArrowUpRight, Coins, PiggyBank, Receipt } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Coins, PiggyBank, Receipt } from "lucide-react";
 import MetricTile from "@/components/admin/dashboard/MetricTile";
 import { signTone } from "@/components/admin/dashboard/tone";
 import type { FinanceDashboardData } from "../types";
@@ -49,7 +49,7 @@ export default function FinanceTotalsRow({ totals, insights }: FinanceTotalsRowP
       <MetricTile
         label="Month on month"
         value={mom == null ? "—" : `${mom >= 0 ? "+" : ""}${fmtPct(mom)}`}
-        icon={ArrowUpRight}
+        icon={mom != null && mom < 0 ? ArrowDownRight : ArrowUpRight}
         tone={mom == null ? "neutral" : signTone(mom)}
         colorValue
         hint={

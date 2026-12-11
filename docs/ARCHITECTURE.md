@@ -371,7 +371,7 @@ A fee is a separate expense DEBIT on the same account, linked to its parent entr
 
 ### Overview (`/admin`)
 
-A live cross-domain snapshot from `getAdminOverview()` (`services/admin/overview.ts`) and the AI usage summary. `overviewModel.ts` works out, as pure tested functions, the eight headline tiles and a "Needs attention" list (overdue or unpaid rent, AI over budget, overspending, card debt, a business loss). Below them sit the Business, Property and Personal money cards and the AI usage card. The page is an orchestrator over `hooks/useOverview.ts` and `components/`.
+A live cross-domain snapshot from `getAdminOverview()` (`services/admin/overview.ts`) and the AI usage summary. `overviewModel.ts` works out, as pure tested functions, the eight headline tiles and a "Needs attention" list (unpaid rent, urgent once any is overdue; AI over budget; overspending; card debt; a business loss). Below them sit the Business, Property and Personal money cards and the AI usage card. The page is an orchestrator over `hooks/useOverview.ts` and `components/`.
 
 ### Property (`/admin/property`)
 

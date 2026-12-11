@@ -39,6 +39,8 @@ const net = (n: number): Tone => (n >= 0 ? "positive" : "negative");
 /** The eight headline numbers, grouped by area, each linking to its detail. */
 export function overviewTiles(d: AdminOverview): OverviewTile[] {
   const { finance: f, property: p, money: m } = d;
+  const unpaid = p.overdueCount;
+  const overdue = hasOverdueRent(d);
   return [
     {
       key: "business",
@@ -72,9 +74,9 @@ export function overviewTiles(d: AdminOverview): OverviewTile[] {
       label: "Rent due",
       value: fmt(p.totalDue),
       hint:
-        p.overdueCount > 0 ? `${plural(p.overdueCount, "tenant")} overdue` : `for ${d.monthLabel}`,
-      tone: p.overdueCount > 0 ? "negative" : p.totalDue > 0 ? "warning" : "positive",
-      colorValue: p.overdueCount > 0,
+        unpaid > 0 ? `${plural(unpaid, "tenant")} still to pay` : `all paid for ${d.monthLabel}`,
+      tone: overdue ? "negative" : p.totalDue > 0 ? "warning" : "positive",
+      colorValue: overdue,
       href: "/admin/property/dashboard",
     },
     {
@@ -108,14 +110,11 @@ export function overviewTiles(d: AdminOverview): OverviewTile[] {
       key: "spend",
       label: m.topCategory ? `Top spend · ${m.topCategory.name}` : "Top spend",
       value: m.topCategory ? fmt(m.topCategory.total) : "—",
-      hint:
-        m.topCategory && m.expense > 0
-          ? `${Math.round((m.topCategory.total / m.expense) * 100)}% of spending`
-          : "no spending yet",
+      hint: m.topCategory ? d.monthLabel : "no spending yet",
       tone: "warning",
       colorValue: false,
       href: m.topCategory
-        ? `/admin/money/entries?type=DEBIT&period=this_month&category=${m.topCategory.id}`
+        ? `/admin/money/entries?type=DEBIT&period=this_month&category=${encodeURIComponent(m.topCategory.id)}`
         : "/admin/money/entries?type=DEBIT&period=this_month",
     },
   ];
@@ -129,21 +128,17 @@ export function attentionItems(d: AdminOverview, usage: UsageSummary | null): At
   const items: AttentionItem[] = [];
   const { finance: f, property: p, money: m } = d;
 
-  if (p.overdueCount > 0) {
+  if (p.totalDue > 0) {
+    const overdue = hasOverdueRent(d);
+    const who = plural(p.overdueCount, "tenant");
     items.push({
-      key: "rent-overdue",
-      tone: "negative",
-      text: `${plural(p.overdueCount, "tenant")} overdue, ${fmt(p.totalDue)} rent due`,
+      key: overdue ? "rent-overdue" : "rent-due",
+      tone: overdue ? "negative" : "warning",
+      text: overdue
+        ? `${fmt(p.totalDue)} rent due from ${who}, some of it overdue`
+        : `${who} still to pay ${fmt(p.totalDue)} rent for ${d.monthLabel}`,
       href: "/admin/property/payments",
-      linkLabel: "Collect",
-    });
-  } else if (p.totalDue > 0) {
-    items.push({
-      key: "rent-due",
-      tone: "warning",
-      text: `${fmt(p.totalDue)} rent still to collect for ${d.monthLabel}`,
-      href: "/admin/property/payments",
-      linkLabel: "Payments",
+      linkLabel: overdue ? "Collect" : "Payments",
     });
   }
   if (usage?.overBudget) {
@@ -183,6 +178,22 @@ export function attentionItems(d: AdminOverview, usage: UsageSummary | null): At
     });
   }
   return items;
+}
+
+/**
+ * Whether any of this month's unpaid rent is past due. `overdueCount` counts
+ * every tenant with a balance, paid on time or not, so it can't tell.
+ */
+export function hasOverdueRent(d: AdminOverview): boolean {
+  return d.property.topDue.some((r) => r.alert === "OVERDUE");
+}
+
+/** Morning, afternoon or evening, for the greeting. */
+export function greetingFor(hour: number): string {
+  if (hour < 5) return "Good evening";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 /** Collected as a share of expected, 0–100; 0 when nothing is expected. */

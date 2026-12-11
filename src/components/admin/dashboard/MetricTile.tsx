@@ -51,8 +51,11 @@ export default function MetricTile({
       </Box>
       <Typography
         variant="h5"
+        component="p"
         noWrap
+        title={value}
         sx={{
+          fontSize: { xs: "1.1rem", sm: "1.35rem", md: "1.5rem" },
           fontWeight: 700,
           fontVariantNumeric: "tabular-nums",
           letterSpacing: "-0.01em",
@@ -62,7 +65,11 @@ export default function MetricTile({
         {value}
       </Typography>
       {hint != null && (
-        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: "block", lineHeight: 1.4 }}
+        >
           {hint}
         </Typography>
       )}

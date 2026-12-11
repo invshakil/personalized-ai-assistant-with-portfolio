@@ -21,8 +21,8 @@ export default function FinanceDashboardHeader({
 }: FinanceDashboardHeaderProps) {
   return (
     <ReportHeader
-      title="Business report"
-      subtitle="Is the business making money, and from whom? Financial Tracker income, costs and profit."
+      title="Financial Tracker"
+      subtitle="Is the business making money, and from whom? Income, costs and profit by date range."
     >
       <SearchableSelect
         label="Date range"
@@ -39,7 +39,7 @@ export default function FinanceDashboardHeader({
         variant="outlined"
         startIcon={<Download size={16} />}
       >
-        PDF
+        Download PDF
       </Button>
     </ReportHeader>
   );

@@ -27,7 +27,7 @@ export default function MoneyCard({ money: m, monthLabel }: MoneyCardProps) {
       <ProgressMeter
         label="Savings rate"
         percent={rate}
-        tone={rate > 0 ? "positive" : "negative"}
+        tone={rate >= 0 ? "positive" : "negative"}
         detail={
           m.income > 0
             ? `${fmt(m.savings)} kept of ${fmt(m.income)} earned`
@@ -42,7 +42,7 @@ export default function MoneyCard({ money: m, monthLabel }: MoneyCardProps) {
       <Box sx={{ mt: 1.5 }}>
         <MetricLine
           label={
-            <MuiLink component={Link} href="/admin/money/people" underline="hover" color="inherit">
+            <MuiLink component={Link} href="/admin/money/people" underline="always">
               Owed to me
             </MuiLink>
           }

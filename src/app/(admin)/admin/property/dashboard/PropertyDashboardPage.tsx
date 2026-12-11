@@ -42,7 +42,7 @@ export default function PropertyDashboardPage() {
   return (
     <Box>
       <ReportHeader
-        title="Property report"
+        title="Property Dashboard"
         subtitle="Did the rent come in, and what did the property earn? One month at a time."
       >
         <SearchableSelect

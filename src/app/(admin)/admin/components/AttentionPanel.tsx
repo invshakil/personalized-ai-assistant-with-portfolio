@@ -4,6 +4,16 @@ import { CheckCircle2 } from "lucide-react";
 import { toneMain, toneTint } from "@/components/admin/dashboard/tone";
 import type { AttentionItem } from "../overviewModel";
 
+/** Read by screen readers, not shown: urgency isn't told by colour alone. */
+const visuallyHidden = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+} as const;
+
 interface AttentionPanelProps {
   items: AttentionItem[];
 }
@@ -58,6 +68,9 @@ export default function AttentionPanel({ items }: AttentionPanelProps) {
               })}
             />
             <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
+              <Box component="span" sx={visuallyHidden}>
+                {item.tone === "negative" ? "Urgent: " : "Heads-up: "}
+              </Box>
               {item.text}
             </Typography>
             <Button component={Link} href={item.href} size="small" sx={{ flexShrink: 0 }}>

@@ -3,7 +3,7 @@ import { Building2 } from "lucide-react";
 import SectionCard from "@/components/admin/dashboard/SectionCard";
 import MetricLine from "@/components/admin/dashboard/MetricLine";
 import ProgressMeter from "@/components/admin/dashboard/ProgressMeter";
-import { signTone } from "@/components/admin/dashboard/tone";
+import { signTone, toneText } from "@/components/admin/dashboard/tone";
 import type { AdminOverview } from "@/types";
 import { fmt } from "../finance/format";
 import { percentOf } from "../overviewModel";
@@ -38,7 +38,7 @@ export default function PropertyCard({ property: p, monthLabel }: PropertyCardPr
         Still owed this month
       </Typography>
       {p.topDue.length === 0 ? (
-        <Typography variant="body2" color="success.main">
+        <Typography variant="body2" sx={{ color: toneText("positive") }}>
           All rent collected.
         </Typography>
       ) : (

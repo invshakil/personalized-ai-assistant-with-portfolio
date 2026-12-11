@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Box, Button } from "@mui/material";
+import { Alert, Box, Button, Skeleton } from "@mui/material";
 import { useOverview } from "./hooks/useOverview";
 import OverviewHeader from "./components/OverviewHeader";
 import AttentionPanel from "./components/AttentionPanel";
@@ -12,7 +12,8 @@ import AiUsageCard from "./components/AiUsageCard";
 import OverviewSkeleton from "./components/OverviewSkeleton";
 
 export default function OverviewPage() {
-  const { data, usage, loading, error, greeting, tiles, attention, reload } = useOverview();
+  const { data, usage, usageLoaded, loading, error, greeting, tiles, attention, reload } =
+    useOverview();
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 2, md: 2.5 } }}>
@@ -29,20 +30,21 @@ export default function OverviewPage() {
             </Button>
           }
         >
-          Couldn’t load your overview. {error}
+          {error ?? "Couldn’t load your overview."}
         </Alert>
       ) : (
         <>
-          <AttentionPanel items={attention} />
+          {/* Wait for AI usage too, so "all clear" never flips to "over budget". */}
+          {usageLoaded ? (
+            <AttentionPanel items={attention} />
+          ) : (
+            <Skeleton variant="rounded" height={52} />
+          )}
           <OverviewTiles tiles={tiles} />
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                md: "repeat(2, minmax(0, 1fr))",
-                xl: "repeat(3, minmax(0, 1fr))",
-              },
+              gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
               gap: { xs: 1.5, md: 2 },
               alignItems: "stretch",
             }}
@@ -54,8 +56,8 @@ export default function OverviewPage() {
             />
             <PropertyCard property={data.property} monthLabel={data.monthLabel} />
             <MoneyCard money={data.money} monthLabel={data.monthLabel} />
+            {usage && <AiUsageCard usage={usage} />}
           </Box>
-          {usage && <AiUsageCard usage={usage} />}
         </>
       )}
     </Box>

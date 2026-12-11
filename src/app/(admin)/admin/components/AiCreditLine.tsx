@@ -1,6 +1,7 @@
 import { Box, Chip, Typography } from "@mui/material";
 import type { UsageSummary } from "@/services/ai/types";
 import { expiryColor, expiryLabel } from "@/lib/aiCredit";
+import { toneText } from "@/components/admin/dashboard/tone";
 import { usd } from "./aiUsageFormat";
 
 interface AiCreditLineProps {
@@ -23,7 +24,7 @@ export default function AiCreditLine({ overBudget, credit }: AiCreditLineProps) 
           </Typography>
           <Typography
             variant="caption"
-            sx={{ fontWeight: 700, color: tone === "error" ? "error.main" : "success.main" }}
+            sx={{ fontWeight: 700, color: toneText(tone === "error" ? "negative" : "positive") }}
           >
             {usd(credit.remainingUsd)}
           </Typography>

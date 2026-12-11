@@ -15,7 +15,7 @@ export default function IncomeByClientCard({ bySource }: IncomeByClientCardProps
     palette.info.main,
     palette.success.main,
     palette.warning.main,
-    palette.error.main,
+    palette.secondary.main,
   ];
   // Ranked descending so the list is glanceable.
   const sources = [...bySource].sort((a, b) => b.total - a.total);

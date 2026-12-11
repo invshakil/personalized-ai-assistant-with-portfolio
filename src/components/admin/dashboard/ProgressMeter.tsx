@@ -1,11 +1,11 @@
 import { Box, LinearProgress, Typography } from "@mui/material";
-import { toneMain, toneTint, type Tone } from "./tone";
+import { toneMain, toneText, toneTint, type Tone } from "./tone";
 
 interface ProgressMeterProps {
   label: string;
   /** What the bar measures, in words: "৳40,000 of ৳52,000". */
   detail: string;
-  /** 0–100; clamped. */
+  /** Usually 0–100. The bar is clamped to that; the printed figure isn't. */
   percent: number;
   tone?: Tone;
 }
@@ -17,7 +17,10 @@ export default function ProgressMeter({
   percent,
   tone = "positive",
 }: ProgressMeterProps) {
-  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  // The bar can only show 0–100; the printed figure stays true, so a negative
+  // savings rate still reads as negative.
+  const shown = Math.round(percent);
+  const value = Math.max(0, Math.min(100, shown));
   return (
     <Box>
       <Box
@@ -26,14 +29,22 @@ export default function ProgressMeter({
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>
-        <Typography variant="h6" component="span" sx={{ fontWeight: 700, lineHeight: 1 }}>
-          {value}%
+        <Typography
+          variant="h6"
+          component="span"
+          sx={{
+            fontWeight: 700,
+            lineHeight: 1,
+            color: shown < 0 ? toneText("negative") : undefined,
+          }}
+        >
+          {shown}%
         </Typography>
       </Box>
       <LinearProgress
         variant="determinate"
         value={value}
-        aria-label={`${label}: ${value}%`}
+        aria-label={`${label}: ${shown}%`}
         sx={(t) => ({
           height: 8,
           borderRadius: 4,

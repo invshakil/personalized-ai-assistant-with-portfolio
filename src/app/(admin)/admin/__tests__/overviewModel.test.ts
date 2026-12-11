@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AdminOverview } from "@/types";
 import type { UsageSummary } from "@/services/ai/types";
-import { attentionItems, overviewTiles, percentOf } from "../overviewModel";
+import { attentionItems, greetingFor, overviewTiles, percentOf } from "../overviewModel";
 
 const money = { income: 0, costs: 0, salaries: 0, expenses: 0, net: 0 };
 
@@ -58,21 +58,39 @@ test("nothing needs attention when every number is healthy", () => {
   assert.deepEqual(attentionItems(overview(), usage(false)), []);
 });
 
-test("overdue rent comes first and names the count and total", () => {
+const due = (alert: "OVERDUE" | "PENDING") => ({
+  tenantName: "zz-test-tenant",
+  unitNumber: "A1",
+  totalDue: 1500,
+  monthsUnpaid: 1,
+  alert,
+});
+
+test("rent past due comes first, as urgent, ahead of card debt", () => {
   const items = attentionItems(
-    overview({ property: { overdueCount: 2, totalDue: 3000 }, money: { cardDebt: 100 } }),
+    overview({
+      property: { overdueCount: 2, totalDue: 3000, topDue: [due("PENDING"), due("OVERDUE")] },
+      money: { cardDebt: 100 },
+    }),
     null
   );
   assert.equal(items[0].key, "rent-overdue");
   assert.equal(items[0].tone, "negative");
-  assert.match(items[0].text, /^2 tenants overdue/);
+  assert.match(items[0].text, /from 2 tenants, some of it overdue/);
   assert.equal(items[1].key, "card-debt");
 });
 
-test("rent still due but not overdue is a warning, not an alarm", () => {
-  const [item] = attentionItems(overview({ property: { totalDue: 500 } }), null);
+test("rent not yet paid but not late is a heads-up, never called overdue", () => {
+  const d = overview({
+    property: { overdueCount: 2, totalDue: 3000, topDue: [due("PENDING"), due("PENDING")] },
+  });
+  const [item] = attentionItems(d, null);
   assert.equal(item.key, "rent-due");
   assert.equal(item.tone, "warning");
+  assert.doesNotMatch(item.text, /overdue/);
+  const rent = overviewTiles(d).find((t) => t.key === "rent");
+  assert.equal(rent?.hint, "2 tenants still to pay");
+  assert.equal(rent?.tone, "warning");
 });
 
 test("overspending, AI over budget and a business loss are each flagged", () => {
@@ -98,13 +116,30 @@ test("tiles keep all eight numbers and their links", () => {
 
 test("tiles colour losses and debts, and say why", () => {
   const tiles = overviewTiles(
-    overview({ property: { net: -10, overdueCount: 1, totalDue: 900 }, money: { cardDebt: 5 } })
+    overview({
+      property: { net: -10, overdueCount: 1, totalDue: 900, topDue: [due("OVERDUE")] },
+      money: { cardDebt: 5 },
+    })
   );
   const by = (k: string) => tiles.find((t) => t.key === k);
   assert.equal(by("property")?.tone, "negative");
-  assert.equal(by("rent")?.hint, "1 tenant overdue");
+  assert.equal(by("rent")?.tone, "negative");
+  assert.equal(by("rent")?.hint, "1 tenant still to pay");
   assert.equal(by("card")?.tone, "negative");
-  assert.equal(by("spend")?.hint, "40% of spending");
+});
+
+test("a negative savings rate stays negative on the tile", () => {
+  const tiles = overviewTiles(overview({ money: { savings: -700, savingsRate: -0.35 } }));
+  const savings = tiles.find((t) => t.key === "savings");
+  assert.equal(savings?.hint, "-35% of income");
+  assert.equal(savings?.tone, "negative");
+});
+
+test("greetingFor follows the time of day", () => {
+  assert.equal(greetingFor(4), "Good evening");
+  assert.equal(greetingFor(5), "Good morning");
+  assert.equal(greetingFor(12), "Good afternoon");
+  assert.equal(greetingFor(17), "Good evening");
 });
 
 test("percentOf clamps to 0–100 and handles nothing expected", () => {

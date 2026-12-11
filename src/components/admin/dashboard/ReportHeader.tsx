@@ -25,6 +25,7 @@ export default function ReportHeader({ title, subtitle, children }: ReportHeader
       <Box sx={{ minWidth: 0 }}>
         <Typography
           variant="h5"
+          component="h1"
           sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", md: "1.5rem" } }}
         >
           {title}

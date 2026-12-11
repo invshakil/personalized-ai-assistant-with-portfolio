@@ -3,14 +3,7 @@ import { adminApi } from "@/lib/api/admin";
 import { aiApi } from "@/lib/api/ai";
 import type { AdminOverview } from "@/types";
 import type { UsageSummary } from "@/services/ai/types";
-import { attentionItems, overviewTiles } from "../overviewModel";
-
-function greetingFor(hour: number): string {
-  if (hour < 5) return "Good evening";
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
+import { attentionItems, greetingFor, overviewTiles } from "../overviewModel";
 
 /** The Overview's data: the summary, AI usage, and what to show from them. */
 export function useOverview() {
@@ -39,7 +32,11 @@ export function useOverview() {
       if (request === latest.current) setData(overview);
     } catch (e: unknown) {
       if (request === latest.current) {
-        setError(e instanceof Error ? e.message : "Couldn't load your overview");
+        setError(
+          e instanceof Error
+            ? `Couldn’t load your overview: ${e.message}`
+            : "Couldn’t load your overview."
+        );
       }
     } finally {
       if (request === latest.current) setLoading(false);

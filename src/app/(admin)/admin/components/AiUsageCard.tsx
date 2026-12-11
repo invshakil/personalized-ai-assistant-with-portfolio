@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { Box, Typography } from "@mui/material";
 import { Sparkles } from "lucide-react";
 import SectionCard from "@/components/admin/dashboard/SectionCard";
+import { toneText, type Tone } from "@/components/admin/dashboard/tone";
 import type { UsageSummary } from "@/services/ai/types";
 import { usd } from "./aiUsageFormat";
 import AiCreditLine from "./AiCreditLine";
@@ -17,19 +18,19 @@ interface AiUsageCardProps {
 
 /** AI spend: this month against the budget, prepaid credit, and the last 30 days. */
 export default function AiUsageCard({ usage }: AiUsageCardProps) {
-  const stats = [
-    { label: "This month", value: usd(usage.monthToDate), color: "text.primary" },
+  const stats: { label: string; value: string; tone: Tone }[] = [
+    { label: "This month", value: usd(usage.monthToDate), tone: "neutral" },
     {
       label: "Budget",
       value: usage.monthlyLimitUsd === null ? "—" : usd(usage.monthlyLimitUsd),
-      color: "text.primary",
+      tone: "neutral",
     },
     {
       label: "Remaining",
       value: usage.remaining === null ? "—" : usd(usage.remaining),
-      color: usage.overBudget ? "error.main" : "success.main",
+      tone: usage.overBudget ? "negative" : "positive",
     },
-    { label: "Projected", value: usd(usage.projectedMonthEnd), color: "text.primary" },
+    { label: "Projected", value: usd(usage.projectedMonthEnd), tone: "neutral" },
   ];
   return (
     <SectionCard
@@ -47,7 +48,11 @@ export default function AiUsageCard({ usage }: AiUsageCardProps) {
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
               {s.label}
             </Typography>
-            <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, color: s.color }}>
+            <Typography
+              variant="subtitle2"
+              noWrap
+              sx={{ fontWeight: 700, color: toneText(s.tone) }}
+            >
               {s.value}
             </Typography>
           </Box>

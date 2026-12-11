@@ -3,7 +3,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { FileBarChart, Sparkles, Wallet } from "lucide-react";
 
 const ACTIONS = [
-  { href: "/admin/ai-assistant", label: "Ask AI", icon: Sparkles, primary: true },
+  { href: "/admin/ai-assistant", label: "AI Assistant", icon: Sparkles, primary: true },
   { href: "/admin/money", label: "Money Manager", icon: Wallet, primary: false },
   { href: "/admin/reports/financial", label: "Reports", icon: FileBarChart, primary: false },
 ];
@@ -29,6 +29,7 @@ export default function OverviewHeader({ greeting, monthLabel }: OverviewHeaderP
       <Box>
         <Typography
           variant="h5"
+          component="h1"
           sx={{ fontWeight: 700, fontSize: { xs: "1.25rem", md: "1.5rem" } }}
         >
           {greeting}, Shakil

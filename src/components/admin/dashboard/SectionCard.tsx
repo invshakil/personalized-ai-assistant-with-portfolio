@@ -1,14 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Typography,
-  type SxProps,
-  type Theme,
-} from "@mui/material";
+import { Box, Button, Card, CardContent, Typography } from "@mui/material";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import { toneMain, toneTint, type Tone } from "./tone";
 
@@ -21,7 +13,6 @@ interface SectionCardProps {
   /** A link in the header to the page with the detail. */
   action?: { label: string; href: string };
   children: ReactNode;
-  sx?: SxProps<Theme>;
 }
 
 /** A dashboard card with a consistent header: icon, title, period, one link. */
@@ -32,10 +23,9 @@ export default function SectionCard({
   tone = "primary",
   action,
   children,
-  sx,
 }: SectionCardProps) {
   return (
-    <Card sx={{ height: "100%", ...sx }}>
+    <Card sx={{ height: "100%" }}>
       <CardContent sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 2 }}>
           {Icon && (

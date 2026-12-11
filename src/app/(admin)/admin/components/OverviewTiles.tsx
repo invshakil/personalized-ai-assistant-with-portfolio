@@ -7,6 +7,7 @@ import {
   PiggyBank,
   RefreshCw,
   ShoppingBag,
+  TrendingDown,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
@@ -46,7 +47,7 @@ export default function OverviewTiles({ tiles }: OverviewTilesProps) {
           hint={t.hint}
           tone={t.tone}
           colorValue={t.colorValue}
-          icon={ICONS[t.key]}
+          icon={t.key === "business" && t.tone === "negative" ? TrendingDown : ICONS[t.key]}
           href={t.href}
         />
       ))}
