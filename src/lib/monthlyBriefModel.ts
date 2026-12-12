@@ -96,10 +96,14 @@ export function briefHeadlines(b: MonthlyBrief): string[] {
     );
   }
 
+  // What was left on bills up to the month. For a past month a later payment
+  // may have cleared it since, so only the current month says "owe".
   if (b.property.owed > 0) {
     const n = b.property.tenantsOwing;
+    const verb = !b.isCurrentMonth ? "had" : n === 1 ? "owes" : "owe";
+    const what = b.isCurrentMonth ? "" : " unpaid";
     out.push(
-      `${plural(n, "tenant")} ${n === 1 ? "owes" : "owe"} ${fmt(b.property.owed)} on rent billed up to ${monthName(b.monthLabel)}.`
+      `${plural(n, "tenant")} ${verb} ${fmt(b.property.owed)}${what} on rent billed up to ${monthName(b.monthLabel)}.`
     );
   }
   return out;

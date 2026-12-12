@@ -143,7 +143,7 @@ test("the biggest spending change and unpaid rent are called out", () => {
   assert.ok(
     lines.includes("The biggest change in spending was zz-test-Travel: ৳0, ৳900 less than October.")
   );
-  assert.ok(lines.includes("2 tenants owe ৳3,000 on rent billed up to November."));
+  assert.ok(lines.includes("2 tenants had ৳3,000 unpaid on rent billed up to November."));
 });
 
 test("category changes: spending more is bad, less is good", () => {
@@ -214,9 +214,16 @@ test("a month with no records is never compared as zero, and zero isn't green", 
   assert.equal(biz.tone, "neutral");
 });
 
-test("one tenant owes, in the singular", () => {
-  const lines = briefHeadlines(
-    brief({ property: { ...brief().property, owed: 900, tenantsOwing: 1 } })
+test("unpaid rent says owe only for the current month, in the singular", () => {
+  const property = { ...brief().property, owed: 900, tenantsOwing: 1 };
+  assert.ok(
+    briefHeadlines(brief({ property })).includes(
+      "1 tenant had ৳900 unpaid on rent billed up to November."
+    )
   );
-  assert.ok(lines.includes("1 tenant owes ৳900 on rent billed up to November."));
+  assert.ok(
+    briefHeadlines(brief({ property, isCurrentMonth: true })).includes(
+      "1 tenant owes ৳900 on rent billed up to November."
+    )
+  );
 });
