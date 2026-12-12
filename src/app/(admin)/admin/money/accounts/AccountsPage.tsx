@@ -52,7 +52,7 @@ export default function AccountsPage() {
       <AccountsSummary
         cashRows={data.cashRows}
         cardDebtRows={data.cardDebtRows}
-        activeCount={data.accounts.filter((a) => a.isActive).length}
+        activeCount={data.activeCount}
       />
 
       <AccountsTable

@@ -21,23 +21,28 @@ export default function EntrySummary({ entriesCount, totalsByCurrency }: EntrySu
     { label: "Entries", value: entriesCount.toLocaleString("en-IN") },
     ...totalsByCurrency.flatMap((t): StatItem[] => {
       const tag = several ? ` · ${t.currency}` : "";
-      return [
-        {
-          label: `Money in${tag}`,
+      // As before the restyle: a figure shows only when it has something in
+      // it, and Net only when there is both income and expense to net.
+      const cells: StatItem[] = [];
+      if (t.income > 0)
+        cells.push({
+          label: `Income${tag}`,
           value: `+${fmtCurrency(t.income, t.currency)}`,
           tone: "positive",
-        },
-        {
-          label: `Money out${tag}`,
+        });
+      if (t.expense > 0)
+        cells.push({
+          label: `Expense${tag}`,
           value: `−${fmtCurrency(t.expense, t.currency)}`,
           tone: "negative",
-        },
-        {
+        });
+      if (t.income > 0 && t.expense > 0)
+        cells.push({
           label: `Net${tag}`,
           value: `${t.net >= 0 ? "+" : "−"}${fmtCurrency(Math.abs(t.net), t.currency)}`,
-          tone: t.net > 0 ? "positive" : t.net < 0 ? "negative" : "neutral",
-        },
-      ];
+          tone: t.net >= 0 ? "positive" : "negative",
+        });
+      return cells;
     }),
   ];
   return <StatStrip items={items} />;

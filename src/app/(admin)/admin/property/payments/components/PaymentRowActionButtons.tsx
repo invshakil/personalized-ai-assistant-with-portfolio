@@ -1,21 +1,12 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Box, Button, IconButton, Tooltip } from "@mui/material";
-import {
-  BadgePercent,
-  Download,
-  FileDown,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  ReceiptText,
-  Trash2,
-  Wallet,
-} from "lucide-react";
+import { MoreHorizontal, Pencil, Plus } from "lucide-react";
 import type { PaymentWithTenant } from "@/types";
 import type { EditPaymentState } from "../types";
-import PaymentMoreMenu, { type MenuAction } from "./PaymentMoreMenu";
+import PaymentMoreMenu from "./PaymentMoreMenu";
+import { paymentMenuActions } from "./paymentMenuActions";
 
-interface PaymentRowActionButtonsProps {
+export interface PaymentRowActionButtonsProps {
   payment: PaymentWithTenant;
   onEdit: (state: EditPaymentState) => void;
   onRecordPayment: (payment: PaymentWithTenant) => void;
@@ -33,26 +24,8 @@ interface PaymentRowActionButtonsProps {
 export default function PaymentRowActionButtons(props: PaymentRowActionButtonsProps) {
   const { payment: p } = props;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const receipt = `/api/admin/property/payments/${p.id}/receipt`;
-  const more: MenuAction[] = [
-    ...(p.advanceBalance > 0 && p.balance > 0
-      ? [{ label: "Apply advance", icon: Wallet, onClick: () => props.onApplyAdvance(p) }]
-      : []),
-    { label: "One-off charges", icon: ReceiptText, onClick: () => props.onManageCharges(p) },
-    { label: "Vouchers", icon: BadgePercent, onClick: () => props.onManageVouchers(p) },
-    ...(p.receiptNumber
-      ? [
-          { label: `Receipt ${p.receiptNumber}`, icon: Download, href: receipt },
-          { label: "Tenant copy", icon: FileDown, href: `${receipt}?copy=tenant` },
-        ]
-      : []),
-    {
-      label: "Delete payment record",
-      icon: Trash2,
-      danger: true,
-      onClick: () => props.onDelete(p.id, p.tenantName),
-    },
-  ];
+  const id = useId();
+  const more = paymentMenuActions(props);
   const edit = () =>
     props.onEdit({
       id: p.id,
@@ -83,11 +56,15 @@ export default function PaymentRowActionButtons(props: PaymentRowActionButtonsPr
           size="small"
           onClick={(e) => setAnchor(e.currentTarget)}
           aria-label="More actions"
+          id={`${id}-button`}
+          aria-haspopup="menu"
+          aria-controls={anchor ? `${id}-menu` : undefined}
+          aria-expanded={anchor ? "true" : undefined}
         >
           <MoreHorizontal size={16} />
         </IconButton>
       </Tooltip>
-      <PaymentMoreMenu anchor={anchor} actions={more} onClose={() => setAnchor(null)} />
+      <PaymentMoreMenu id={id} anchor={anchor} actions={more} onClose={() => setAnchor(null)} />
     </Box>
   );
 }

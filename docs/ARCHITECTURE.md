@@ -79,6 +79,9 @@ The style is "graphite": neutral surfaces with hairline borders, so colour carri
 | `warning.main`       | `#e5932b`    | Pending, partial, vacant                                     |
 | `error.main`         | `#e5484d`    | Money out, overdue, errors                                   |
 | `info.main`          | `#3b82c4`    | Transfers, advances                                          |
+| `text.primary`       | `#e6e8ec`    | Main text                                                    |
+| `text.secondary`     | `#959ba6`    | Muted text, labels                                           |
+| `divider`            | rgba         | Hairline borders between sections                            |
 
 The theme also styles every coloured filled `Chip` as a soft tinted pill, gives table headers a quiet band and inputs a faint fill, and turns on tabular figures. Shared list-page pieces in `components/admin/`: `PageHeader` (title plus an `actions` slot), `StatStrip` (a page's figures in one divided strip), `StatusPill` (a status in a tone) and `FilterBar`.
 

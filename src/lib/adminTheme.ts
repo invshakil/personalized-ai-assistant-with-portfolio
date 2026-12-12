@@ -95,14 +95,37 @@ export function createAdminTheme(
     info: lift(status.info),
   };
   // Soft "tinted pill" for coloured chips: a pale wash with readable text.
-  const softText = (c: string) => (dark ? lighten(c, 0.25) : darken(c, 0.3));
-  const chipVariants = STATUS_KEYS.map((key) => ({
-    props: { color: key, variant: "filled" as const },
-    style: {
-      backgroundColor: alpha(colour[key], dark ? 0.18 : 0.12),
-      color: softText(colour[key]),
+  const softText = (c: string) => (dark ? lighten(c, 0.25) : darken(c, 0.38));
+  // MUI darkens a clickable chip's background on hover and focus to the
+  // palette's `dark` shade, which would match the pill's text; keep a tint.
+  const softPill = (c: string) => ({
+    backgroundColor: alpha(c, dark ? 0.18 : 0.12),
+    color: softText(c),
+    "&.MuiChip-clickable:hover, &.Mui-focusVisible": {
+      backgroundColor: alpha(c, dark ? 0.28 : 0.2),
     },
-  }));
+  });
+  const chipVariants = [
+    ...STATUS_KEYS.map((key) => ({
+      props: { color: key, variant: "filled" as const },
+      style: softPill(colour[key]),
+    })),
+    {
+      // Neutral pills stay grey, not tinted with the primary colour.
+      props: { color: "default" as const, variant: "filled" as const },
+      style: {
+        backgroundColor: alpha(p.textPrimary, dark ? 0.1 : 0.07),
+        "&.MuiChip-clickable:hover, &.Mui-focusVisible": {
+          backgroundColor: alpha(p.textPrimary, dark ? 0.16 : 0.12),
+        },
+      },
+    },
+    {
+      // Only plain outlined chips get the hairline border; coloured ones keep theirs.
+      props: { color: "default" as const, variant: "outlined" as const },
+      style: { borderColor: p.divider },
+    },
+  ];
 
   return createTheme({
     palette: {
@@ -113,11 +136,11 @@ export function createAdminTheme(
         dark: darken(primary, 0.15),
         contrastText: "#fff",
       },
-      secondary: { main: colour.secondary, contrastText: "#fff" },
-      success: { main: colour.success, contrastText: "#fff" },
-      error: { main: colour.error, contrastText: "#fff" },
-      warning: { main: colour.warning, contrastText: "#fff" },
-      info: { main: colour.info, contrastText: "#fff" },
+      secondary: { main: colour.secondary },
+      success: { main: colour.success },
+      error: { main: colour.error },
+      warning: { main: colour.warning },
+      info: { main: colour.info },
       background: { default: p.bgDefault, paper: p.bgPaper },
       text: { primary: p.textPrimary, secondary: p.textSecondary },
       divider: p.divider,
@@ -178,7 +201,7 @@ export function createAdminTheme(
         styleOverrides: {
           paper: {
             backgroundImage: "none",
-            border: `1px solid ${p.cardBorder}`,
+            border: settings.cardBorder ? `1px solid ${p.cardBorder}` : "none",
             borderRadius: radius + 6,
             boxShadow: p.shadowElevated,
           },
@@ -224,7 +247,10 @@ export function createAdminTheme(
         styleOverrides: {
           root: {
             "&.MuiTableRow-hover:hover": { backgroundColor: p.hover },
-            "&:last-child > .MuiTableCell-body": { borderBottom: 0 },
+            // Above phone width only: below it each row is its own card.
+            "@media (min-width: 600px)": {
+              "&:last-child > .MuiTableCell-body": { borderBottom: 0 },
+            },
           },
         },
       },
@@ -232,9 +258,9 @@ export function createAdminTheme(
         styleOverrides: {
           root: {
             borderColor: p.divider,
-            ...(compact
+            "&:not(.MuiTableCell-paddingNone)": compact
               ? { paddingTop: 6, paddingBottom: 6 }
-              : { paddingTop: 11, paddingBottom: 11 }),
+              : { paddingTop: 11, paddingBottom: 11 },
           },
         },
       },
@@ -242,7 +268,6 @@ export function createAdminTheme(
         styleOverrides: {
           root: { borderRadius: 999, fontWeight: 550, fontSize: "0.72rem" },
           sizeSmall: { height: 22 },
-          outlined: { borderColor: p.divider },
         },
         variants: chipVariants,
       },
@@ -268,14 +293,7 @@ export function createAdminTheme(
       },
       MuiAvatar: {
         styleOverrides: {
-          root: {
-            width: 34,
-            height: 34,
-            fontSize: "0.8125rem",
-            fontWeight: 600,
-            backgroundColor: alpha(primary, dark ? 0.24 : 0.14),
-            color: dark ? lighten(primary, 0.35) : darken(primary, 0.2),
-          },
+          root: { fontWeight: 600 },
         },
       },
       MuiButton: {
@@ -286,8 +304,15 @@ export function createAdminTheme(
             textTransform: "none",
             fontWeight: 550,
           },
-          outlined: { borderColor: alpha(p.textPrimary, 0.16), color: p.textPrimary },
         },
+        variants: [
+          {
+            // Plain outlined buttons read neutral; coloured ones (error,
+            // warning, success) keep their colour.
+            props: { variant: "outlined", color: "primary" },
+            style: { borderColor: alpha(p.textPrimary, 0.16), color: p.textPrimary },
+          },
+        ],
       },
       MuiIconButton: {
         styleOverrides: { root: { borderRadius: Math.max(radius - 2, 0) } },

@@ -36,7 +36,11 @@ export default function PaymentHeaderActions({
         startIcon={<Download size={16} />}
         disabled={!hasPayments || isAllMonths}
         onClick={() =>
-          window.open(`/api/admin/property/payments/pdf?month=${month}&year=${year}`, "_blank")
+          window.open(
+            `/api/admin/property/payments/pdf?month=${month}&year=${year}`,
+            "_blank",
+            "noopener"
+          )
         }
       >
         Download all

@@ -10,15 +10,23 @@ export interface MenuAction {
 }
 
 interface PaymentMoreMenuProps {
+  /** Base id shared with the button that opens the menu. */
+  id: string;
   anchor: HTMLElement | null;
   actions: MenuAction[];
   onClose: () => void;
 }
 
 /** A payment row's less frequent actions, one menu item each. */
-export default function PaymentMoreMenu({ anchor, actions, onClose }: PaymentMoreMenuProps) {
+export default function PaymentMoreMenu({ id, anchor, actions, onClose }: PaymentMoreMenuProps) {
   return (
-    <Menu anchorEl={anchor} open={!!anchor} onClose={onClose}>
+    <Menu
+      id={`${id}-menu`}
+      anchorEl={anchor}
+      open={!!anchor}
+      onClose={onClose}
+      slotProps={{ list: { "aria-labelledby": `${id}-button` } }}
+    >
       {actions.map((a) => (
         <MenuItem
           key={a.label}

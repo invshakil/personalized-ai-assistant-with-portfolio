@@ -16,7 +16,7 @@ import { useEntryDrawer } from "./hooks/useEntryDrawer";
 import { useTransferDrawer } from "../hooks/useTransferDrawer";
 import { useEntryActions } from "./hooks/useEntryActions";
 import type { DirFilter } from "./types";
-import EntryFilterActions from "./components/EntryFilterActions";
+import EntryHeaderActions from "./components/EntryHeaderActions";
 import EntryFilters from "./components/EntryFilters";
 import EntrySummary from "./components/EntrySummary";
 import EntryTable from "./components/EntryTable";
@@ -92,7 +92,7 @@ export default function EntriesPage() {
         title="Ledger"
         subtitle="Every income, expense and transfer"
         actions={
-          <EntryFilterActions
+          <EntryHeaderActions
             onOpenTransfer={transferDrawer.openTransfer}
             onOpenAdd={entryDrawer.openAdd}
             disabled={!formsReady}

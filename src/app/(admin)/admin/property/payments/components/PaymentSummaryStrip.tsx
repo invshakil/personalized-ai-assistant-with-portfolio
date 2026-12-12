@@ -20,7 +20,7 @@ export default function PaymentSummaryStrip({
   // one sum: what was billed, and how each taka of it was (or wasn't) covered.
   const covered =
     totalExpected > 0
-      ? Math.round(((totalCollected + totalAdvanceApplied) / totalExpected) * 100)
+      ? Math.floor(((totalCollected + totalAdvanceApplied) / totalExpected) * 100)
       : null;
   return (
     <StatStrip
