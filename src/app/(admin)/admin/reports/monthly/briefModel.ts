@@ -1,18 +1,23 @@
 // What the Monthly brief says, worked out from the brief data. Pure, so the
 // sentences and comparisons are unit-tested; the components only lay it out.
-import type { MonthlyBrief } from "@/types";
+import type { BriefCategory, MonthlyBrief } from "@/types";
 import type { Tone } from "@/components/admin/dashboard/tone";
 import { parseMonthKey, shortMonthLabel } from "@/lib/briefMonth";
 import { fmt } from "../../finance/format";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const signTone = (n: number): Tone => (n >= 0 ? "positive" : "negative");
+/** Zero is neither good nor bad: an empty month shouldn't show green. */
+const valueTone = (n: number): Tone => (n > 0 ? "positive" : n < 0 ? "negative" : "neutral");
 
 /** "October 2026" → "October"; the year only matters a year back. */
-const monthName = (label: string) => label.split(" ")[0];
+export const monthName = (label: string) => label.split(" ")[0];
 
-/** "৳1,200 more than October": in words, so a sign is never misread. */
-export function versus(current: number, before: number, label: string): string {
+/**
+ * "৳1,200 more than October": in words, so a sign is never misread. A month
+ * with nothing recorded says so, instead of reading as growth from zero.
+ */
+export function versus(current: number, before: number | null, label: string): string {
+  if (before == null) return `no records for ${label}`;
   const d = Math.round(current) - Math.round(before);
   if (d === 0) return `same as ${label}`;
   return `${fmt(Math.abs(d))} ${d > 0 ? "more" : "less"} than ${label}`;
@@ -20,12 +25,6 @@ export function versus(current: number, before: number, label: string): string {
 
 /** "made ৳5,000" or "lost ৳5,000". */
 const madeOrLost = (n: number) => (n >= 0 ? `made ${fmt(n)}` : `lost ${fmt(-n)}`);
-
-interface Trio {
-  current: number;
-  previous: number;
-  lastYear: number;
-}
 
 export interface BriefTile {
   key: "business" | "property" | "savings";
@@ -39,38 +38,29 @@ export interface BriefTile {
 /** The three results of the month, each against last month and last year. */
 export function briefTiles(b: MonthlyBrief): BriefTile[] {
   const prev = monthName(b.previousLabel);
-  const make = (key: BriefTile["key"], label: string, t: Trio, href: string): BriefTile => ({
-    key,
-    label,
-    value: fmt(t.current),
-    tone: signTone(t.current),
-    hint: `${versus(t.current, t.previous, prev)} · ${versus(t.current, t.lastYear, b.lastYearLabel)}`,
-    href,
-  });
-  const trio = <T>(c: { current: T; previous: T; lastYear: T }, pick: (x: T) => number): Trio => ({
-    current: pick(c.current),
-    previous: pick(c.previous),
-    lastYear: pick(c.lastYear),
-  });
+  const make = <T>(
+    key: BriefTile["key"],
+    label: string,
+    c: { current: T; previous: T | null; lastYear: T | null },
+    pick: (x: T) => number,
+    href: string
+  ): BriefTile => {
+    const now = pick(c.current);
+    const before = c.previous && pick(c.previous);
+    const yearAgo = c.lastYear && pick(c.lastYear);
+    return {
+      key,
+      label,
+      value: fmt(now),
+      tone: valueTone(now),
+      hint: `${versus(now, before, prev)} · ${versus(now, yearAgo, b.lastYearLabel)}`,
+      href,
+    };
+  };
   return [
-    make(
-      "business",
-      "Business net",
-      trio(b.business, (x) => x.net),
-      "/admin/reports/financial"
-    ),
-    make(
-      "property",
-      "Property net",
-      trio(b.property, (x) => x.net),
-      "/admin/reports/property"
-    ),
-    make(
-      "savings",
-      "Personal savings",
-      trio(b.money, (x) => x.savings),
-      "/admin/money"
-    ),
+    make("business", "Business net", b.business, (x) => x.net, "/admin/reports/financial"),
+    make("property", "Property net", b.property, (x) => x.net, "/admin/reports/property"),
+    make("savings", "Personal savings", b.money, (x) => x.savings, "/admin/money"),
   ];
 }
 
@@ -80,10 +70,11 @@ export function briefHeadlines(b: MonthlyBrief): string[] {
   const out: string[] = [];
 
   const m = b.money.current;
+  const before = b.money.previous?.savings ?? null;
   if (m.income > 0 && m.savings >= 0) {
-    out.push(
-      `You kept ${fmt(m.savings)} of the ${fmt(m.income)} you earned (${Math.round(m.savingsRate * 100)}%), ${versus(m.savings, b.money.previous.savings, prev)}.`
-    );
+    const pct = Math.round(m.savingsRate * 100);
+    const vs = before == null ? "" : `, ${versus(m.savings, before, prev)}`;
+    out.push(`You kept ${fmt(m.savings)} of the ${fmt(m.income)} you earned (${pct}%)${vs}.`);
   } else if (m.income > 0) {
     out.push(`You spent ${fmt(-m.savings)} more than the ${fmt(m.income)} you earned.`);
   } else if (m.expense > 0) {
@@ -94,33 +85,28 @@ export function briefHeadlines(b: MonthlyBrief): string[] {
 
   const biz = b.business.current;
   const bizText = biz.income || biz.costs ? `the business ${madeOrLost(biz.net)}` : null;
-  const prop = b.property.current;
-  const propText = prop.collected || prop.expenses ? `the flats ${madeOrLost(prop.net)}` : null;
+  const p = b.property.current;
+  const propText = p.collected || p.advance || p.expenses ? `the flats ${madeOrLost(p.net)}` : null;
   const ventures = [bizText, propText].filter(Boolean).join(" and ");
   if (ventures) out.push(`${ventures[0].toUpperCase()}${ventures.slice(1)}.`);
 
-  const [rise] = categoryChanges(b, Infinity)
-    .filter((c) => c.diff !== 0)
-    .sort((a, c) => Math.abs(c.diff) - Math.abs(a.diff));
-  if (rise) {
+  const c = b.money.biggestChange;
+  if (c) {
     out.push(
-      `The biggest change in spending was ${rise.name}: ${fmt(rise.total)}, ${versus(rise.total, rise.previous, prev)}.`
+      `The biggest change in spending was ${c.name}: ${fmt(c.total)}, ${versus(c.total, c.previous, prev)}.`
     );
   }
 
-  if (b.property.owedAtEnd > 0) {
+  if (b.property.owed > 0) {
+    const n = b.property.tenantsOwing;
     out.push(
-      `${plural(b.property.tenantsOwing, "tenant")} still owe ${fmt(b.property.owedAtEnd)} on ${monthName(b.monthLabel)}'s rent.`
+      `${plural(n, "tenant")} ${n === 1 ? "owes" : "owe"} ${fmt(b.property.owed)} on rent billed up to ${monthName(b.monthLabel)}.`
     );
   }
   return out;
 }
 
-export interface CategoryChange {
-  categoryId: string;
-  name: string;
-  total: number;
-  previous: number;
+export interface CategoryChange extends BriefCategory {
   diff: number;
   /** Spending more reads as bad, less as good. */
   tone: Tone;
@@ -133,19 +119,14 @@ export function categoryChanges(b: MonthlyBrief, limit = 5): CategoryChange[] {
     .slice(0, limit)
     .map((c) => {
       const diff = Math.round(c.total) - Math.round(c.previous);
-      return {
-        ...c,
-        diff,
-        tone: diff > 0 ? "negative" : diff < 0 ? "positive" : "neutral",
-      };
+      return { ...c, diff, tone: diff > 0 ? "negative" : diff < 0 ? "positive" : "neutral" };
     });
 }
 
-/** Share of the month's rent bill that was settled, or null with nothing billed. */
+/** Share of the month's rent bill settled (cash plus advances), or null with nothing billed. */
 export function collectionRate(b: MonthlyBrief): number | null {
-  return b.property.expected > 0
-    ? (b.property.current.collected / b.property.expected) * 100
-    : null;
+  const p = b.property;
+  return p.expected > 0 ? ((p.current.collected + p.current.advance) / p.expected) * 100 : null;
 }
 
 /** The six-month trend with short month names for the chart axis. */
@@ -154,4 +135,15 @@ export function trendRows(b: MonthlyBrief): (MonthlyBrief["trend"][number] & { l
     const ref = parseMonthKey(t.period);
     return { ...t, label: ref ? shortMonthLabel(ref) : t.period };
   });
+}
+
+/** A one-line text version of the trend chart, for screen readers. */
+export function trendSummary(b: MonthlyBrief): string {
+  return b.trend
+    .map((t) => {
+      const ref = parseMonthKey(t.period);
+      const name = ref ? shortMonthLabel(ref) : t.period;
+      return `${name}: business ${fmt(t.business)}, property ${fmt(t.property)}, savings ${fmt(t.savings)}`;
+    })
+    .join("; ");
 }

@@ -285,6 +285,10 @@ export async function getDashboardStats(month: number, year: number) {
     overdueCount,
     yearlyData,
     topDue,
+    // Everything still unpaid on bills up to this month, as things stand today
+    // (topDue is cut to ten tenants).
+    totalOutstanding: dueEntries.reduce((sum, d) => sum + d.totalDue, 0),
+    tenantsOutstanding: dueEntries.length,
     currentMonthTopDue,
     pendingRentChanges: pendingRentChanges.map((rc) => ({
       id: rc.id,

@@ -18,4 +18,5 @@ test("this month and past months are allowed", () => {
 test("a malformed or future month is an error", () => {
   assert.ok("error" in requestedMonth(url("?month=2026-1"), NOW));
   assert.ok("error" in requestedMonth(url("?month=2027-01"), NOW));
+  assert.ok("error" in requestedMonth(url("?month=0099-12"), NOW));
 });

@@ -10,7 +10,7 @@ import { getMonthlyBrief } from "@/services/admin/monthlyBrief";
 import { monthBounds } from "@/lib/briefMonth";
 
 const TAG = `zz-test-brief-${Date.now()}`;
-const MARCH = { year: 2021, month: 3 };
+const MARCH = { year: 2001, month: 3 }; // far back, so no real data shares it
 let accountId = "";
 let expenseCat = "";
 
@@ -25,9 +25,9 @@ before(async () => {
   const incomeCat = await ensureCategory(`${TAG} Salary`, "INCOME");
   const entry = (date: string, direction: "DEBIT" | "CREDIT", amount: number, categoryId: string) =>
     createEntry({ date, direction, amount, categoryId, accountId });
-  await entry("2021-02-10", "DEBIT", 400, expenseCat);
-  await entry("2021-03-10", "DEBIT", 1000, expenseCat);
-  await entry("2021-04-05", "CREDIT", 500, incomeCat);
+  await entry("2001-02-10", "DEBIT", 400, expenseCat);
+  await entry("2001-03-10", "DEBIT", 1000, expenseCat);
+  await entry("2001-04-05", "CREDIT", 500, incomeCat);
 });
 
 after(async () => {
@@ -49,12 +49,14 @@ test("the brief compares a category's spending with the month before", async () 
   const groceries = brief.money.categories.find((c) => c.categoryId === expenseCat);
   assert.equal(groceries?.total, 1000);
   assert.equal(groceries?.previous, 400);
-  assert.equal(brief.month, "2021-03");
-  assert.equal(brief.previousLabel, "February 2021");
-  assert.equal(brief.lastYearLabel, "March 2020");
+  assert.equal(brief.money.biggestChange?.categoryId, expenseCat);
+  assert.equal(brief.money.lastYear, null, "nothing was recorded in March 2000");
+  assert.equal(brief.month, "2001-03");
+  assert.equal(brief.previousLabel, "February 2001");
+  assert.equal(brief.lastYearLabel, "March 2000");
   assert.equal(brief.isCurrentMonth, false);
   assert.deepEqual(
     brief.trend.map((t) => t.period),
-    ["2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03"]
+    ["2000-10", "2000-11", "2000-12", "2001-01", "2001-02", "2001-03"]
   );
 });

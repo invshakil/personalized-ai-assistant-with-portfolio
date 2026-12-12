@@ -25,20 +25,23 @@ export default function PropertyBriefCard({ data, collectionRate }: PropertyBrie
     >
       {collectionRate != null && (
         <ProgressMeter
-          label="Rent collected"
+          label="Rent settled"
           percent={collectionRate}
           tone={collectionRate >= 100 ? "positive" : "warning"}
-          detail={`${fmt(p.current.collected)} of ${fmt(p.expected)} billed`}
+          detail={`${fmt(p.current.collected + p.current.advance)} of ${fmt(p.expected)} billed`}
         />
       )}
       <Box sx={{ mt: collectionRate != null ? 1.5 : 0 }}>
         <MetricLine label="Rent collected" value={fmt(p.current.collected)} tone="positive" />
+        {p.current.advance > 0 && (
+          <MetricLine label="Covered by advances" value={fmt(p.current.advance)} />
+        )}
         <MetricLine label="Expenses" value={fmt(p.current.expenses)} />
         <MetricLine label="Net" value={fmt(p.current.net)} tone={signTone(p.current.net)} total />
         <MetricLine
-          label={`Still owed (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
-          value={fmt(p.owedAtEnd)}
-          tone={p.owedAtEnd > 0 ? "warning" : "neutral"}
+          label={`Owed today (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
+          value={fmt(p.owed)}
+          tone={p.owed > 0 ? "warning" : "neutral"}
         />
       </Box>
     </SectionCard>

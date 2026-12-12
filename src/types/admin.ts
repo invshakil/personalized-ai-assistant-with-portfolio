@@ -133,9 +133,10 @@ export interface BriefBusinessMonth {
 }
 
 export interface BriefPropertyMonth {
-  collected: number; // cash + advance applied (settled)
+  collected: number; // cash that came in, as the property report's "Rent collected"
+  advance: number; // rent covered from tenants' advances
   expenses: number;
-  net: number;
+  net: number; // collected + advance − expenses
 }
 
 export interface BriefMoneyMonth {
@@ -152,11 +153,14 @@ export interface BriefCategory {
   previous: number; // the month before, BDT
 }
 
-/** Three figures for one month: the month itself, the one before, a year before. */
+/**
+ * Three figures for one month: the month itself, the one before, a year before.
+ * A month with nothing recorded is null, so it is never compared as a zero.
+ */
 export interface BriefCompare<T> {
   current: T;
-  previous: T;
-  lastYear: T;
+  previous: T | null;
+  lastYear: T | null;
 }
 
 export interface BriefTrendPoint {
@@ -177,12 +181,15 @@ export interface MonthlyBrief {
   };
   property: BriefCompare<BriefPropertyMonth> & {
     expected: number; // rent billed this month, including carried arrears
-    owedAtEnd: number; // still unpaid on this month's bills
+    owed: number; // still unpaid today on bills up to this month
     tenantsOwing: number;
     occupiedUnits: number;
     totalUnits: number;
   };
-  money: BriefCompare<BriefMoneyMonth> & { categories: BriefCategory[] };
+  money: BriefCompare<BriefMoneyMonth> & {
+    categories: BriefCategory[]; // largest this month first
+    biggestChange: BriefCategory | null; // largest rise or fall from the month before
+  };
   balances: { cash: number; cardDebt: number; asOf: string };
   trend: BriefTrendPoint[]; // six months, oldest first, ending with this month
 }

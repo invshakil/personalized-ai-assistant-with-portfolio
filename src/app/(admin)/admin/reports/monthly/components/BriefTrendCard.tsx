@@ -11,10 +11,11 @@ const BriefTrendChart = dynamic(() => import("./BriefTrendChart"), {
 
 interface BriefTrendCardProps {
   rows: TrendRow[];
+  summary: string;
 }
 
 /** Six months of business net, property net and personal savings, side by side. */
-export default function BriefTrendCard({ rows }: BriefTrendCardProps) {
+export default function BriefTrendCard({ rows, summary }: BriefTrendCardProps) {
   return (
     <SectionCard
       title="Last six months"
@@ -22,7 +23,9 @@ export default function BriefTrendCard({ rows }: BriefTrendCardProps) {
       icon={LineChart}
       tone="primary"
     >
-      <BriefTrendChart rows={rows} />
+      <Box role="img" aria-label={`Last six months. ${summary}`}>
+        <BriefTrendChart rows={rows} />
+      </Box>
     </SectionCard>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { isAfter, lastFullMonth, monthOptions, parseMonthKey, shiftMonth } from "@/lib/briefMonth";
 
 const zeroBiz = { income: 0, costs: 0, net: 0 };
-const zeroProp = { collected: 0, expenses: 0, net: 0 };
+const zeroProp = { collected: 0, advance: 0, expenses: 0, net: 0 };
 const zeroMoney = { income: 0, expense: 0, savings: 0, savingsRate: 0 };
 
 function brief(over: Partial<MonthlyBrief> = {}): MonthlyBrief {
@@ -29,20 +29,27 @@ function brief(over: Partial<MonthlyBrief> = {}): MonthlyBrief {
       previous: zeroProp,
       lastYear: zeroProp,
       expected: 0,
-      owedAtEnd: 0,
+      owed: 0,
       tenantsOwing: 0,
       occupiedUnits: 0,
       totalUnits: 0,
     },
-    money: { current: zeroMoney, previous: zeroMoney, lastYear: zeroMoney, categories: [] },
+    money: {
+      current: zeroMoney,
+      previous: zeroMoney,
+      lastYear: zeroMoney,
+      categories: [],
+      biggestChange: null,
+    },
     balances: { cash: 0, cardDebt: 0, asOf: "2026-11-30T17:59:59.999Z" },
     trend: [],
     ...over,
   };
 }
 
-test("versus says more, less or same in words", () => {
+test("versus says more, less, same, or that there are no records", () => {
   assert.equal(versus(1500, 1000, "October"), "৳500 more than October");
+  assert.equal(versus(1500, null, "October"), "no records for October");
   assert.equal(versus(-200, 300, "October"), "৳500 less than October");
   assert.equal(versus(10.2, 10.4, "October"), "same as October");
 });
@@ -76,6 +83,7 @@ test("headlines lead with savings, then the business and the flats", () => {
         previous: { income: 10000, expense: 8000, savings: 2000, savingsRate: 0.2 },
         lastYear: zeroMoney,
         categories: [],
+        biggestChange: null,
       },
       business: {
         current: { income: 9000, costs: 4000, net: 5000 },
@@ -83,7 +91,10 @@ test("headlines lead with savings, then the business and the flats", () => {
         lastYear: zeroBiz,
         topClient: null,
       },
-      property: { ...brief().property, current: { collected: 2000, expenses: 3000, net: -1000 } },
+      property: {
+        ...brief().property,
+        current: { collected: 2000, advance: 0, expenses: 3000, net: -1000 },
+      },
     })
   );
   assert.equal(
@@ -101,6 +112,7 @@ test("spending more than earned is said plainly, never as a negative saving", ()
         previous: zeroMoney,
         lastYear: zeroMoney,
         categories: [],
+        biggestChange: null,
       },
     })
   );
@@ -123,14 +135,15 @@ test("the biggest spending change and unpaid rent are called out", () => {
           { categoryId: "b", name: "zz-test-Groceries", total: 1400, previous: 1000 },
           { categoryId: "c", name: "zz-test-Travel", total: 0, previous: 900 },
         ],
+        biggestChange: { categoryId: "c", name: "zz-test-Travel", total: 0, previous: 900 },
       },
-      property: { ...brief().property, owedAtEnd: 3000, tenantsOwing: 2 },
+      property: { ...brief().property, owed: 3000, tenantsOwing: 2 },
     })
   );
   assert.ok(
     lines.includes("The biggest change in spending was zz-test-Travel: ৳0, ৳900 less than October.")
   );
-  assert.ok(lines.includes("2 tenants still owe ৳3,000 on November's rent."));
+  assert.ok(lines.includes("2 tenants owe ৳3,000 on rent billed up to November."));
 });
 
 test("category changes: spending more is bad, less is good", () => {
@@ -145,6 +158,7 @@ test("category changes: spending more is bad, less is good", () => {
           { categoryId: "b", name: "B", total: 500, previous: 800 },
           { categoryId: "c", name: "C", total: 0, previous: 0 },
         ],
+        biggestChange: null,
       },
     })
   );
@@ -163,7 +177,7 @@ test("collection rate is null with nothing billed", () => {
     property: {
       ...brief().property,
       expected: 4000,
-      current: { collected: 3000, expenses: 0, net: 3000 },
+      current: { collected: 2000, advance: 1000, expenses: 0, net: 3000 },
     },
   });
   assert.equal(collectionRate(b), 75);
@@ -190,4 +204,19 @@ test("month helpers: parse, shift across years, last full month, options", () =>
     ["2026-12", "2026-11", "2026-10"]
   );
   assert.equal(opts[0].label, "December 2026 (so far)");
+});
+
+test("a month with no records is never compared as zero, and zero isn't green", () => {
+  const [biz] = briefTiles(
+    brief({ business: { current: zeroBiz, previous: null, lastYear: null, topClient: null } })
+  );
+  assert.equal(biz.hint, "no records for October · no records for November 2025");
+  assert.equal(biz.tone, "neutral");
+});
+
+test("one tenant owes, in the singular", () => {
+  const lines = briefHeadlines(
+    brief({ property: { ...brief().property, owed: 900, tenantsOwing: 1 } })
+  );
+  assert.ok(lines.includes("1 tenant owes ৳900 on rent billed up to November."));
 });

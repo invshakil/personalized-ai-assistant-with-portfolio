@@ -56,7 +56,7 @@ export default function MonthlyBriefPage() {
               <PropertyBriefCard data={data} collectionRate={view.collectionRate} />
             </Box>
           </Box>
-          <BriefTrendCard rows={view.trend} />
+          <BriefTrendCard rows={view.trend} summary={view.trendSummary} />
         </>
       )}
     </Box>

@@ -63,8 +63,9 @@ function balanceOf(openingBalance: number, f: Flows | undefined): number {
 
 /**
  * Every account with its ledger balance. With `asOf`, the balance counting only
- * entries dated on or before it. Opening balances always count: an account's
- * opening balance is often back-dated, so its creation date says little.
+ * entries dated on or before it, for the accounts that existed by then: created
+ * by that date, or with entries dated by then (opening balances are often
+ * back-dated, so the creation date alone would drop real accounts).
  */
 export async function listAccountsWithBalances(asOf?: Date): Promise<MoneyAccountRow[]> {
   const [accounts, flows] = await Promise.all([
@@ -78,7 +79,9 @@ export async function listAccountsWithBalances(asOf?: Date): Promise<MoneyAccoun
     accountFlows(asOf),
   ]);
 
-  return accounts.map((a) => {
+  const existed = (a: (typeof accounts)[number]) => !asOf || a.createdAt <= asOf || flows.has(a.id);
+
+  return accounts.filter(existed).map((a) => {
     const opening = toNum(a.openingBalance);
     const balance = balanceOf(opening, flows.get(a.id));
     const limit = a.creditLimit == null ? null : toNum(a.creditLimit);

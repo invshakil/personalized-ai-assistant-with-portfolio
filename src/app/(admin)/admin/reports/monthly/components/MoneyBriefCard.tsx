@@ -31,9 +31,11 @@ export default function MoneyBriefCard({ data, categories }: MoneyBriefCardProps
         percent={m.savingsRate * 100}
         tone={m.savingsRate >= 0 ? "positive" : "negative"}
         detail={
-          m.income > 0
-            ? `${fmt(m.savings)} kept of ${fmt(m.income)} earned`
-            : "No income recorded this month"
+          m.income <= 0
+            ? "No income recorded this month"
+            : m.savings >= 0
+              ? `${fmt(m.savings)} kept of ${fmt(m.income)} earned`
+              : `${fmt(-m.savings)} more spent than earned`
         }
       />
       <Box sx={{ mt: 1.5 }}>
@@ -43,7 +45,7 @@ export default function MoneyBriefCard({ data, categories }: MoneyBriefCardProps
       </Box>
       <SpendingByCategory categories={categories} previousLabel={data.previousLabel} />
       <Typography variant="subtitle2" sx={{ mt: 2, mb: 0.5 }}>
-        At the end of {month}
+        {data.isCurrentMonth ? "Balances today" : `At the end of ${month}`}
       </Typography>
       <MetricLine label="Cash and bank" value={fmt(data.balances.cash)} />
       <MetricLine

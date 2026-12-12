@@ -2,7 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { adminApi } from "@/lib/api/admin";
 import { downloadUrl } from "@/lib/api/client";
-import { lastFullMonth, monthKey, monthOptions } from "@/lib/briefMonth";
+import {
+  isAfter,
+  lastFullMonth,
+  monthKey,
+  monthLabel,
+  monthOf,
+  monthOptions,
+  parseMonthKey,
+} from "@/lib/briefMonth";
 import type { MonthlyBrief } from "@/types";
 import {
   briefHeadlines,
@@ -10,6 +18,7 @@ import {
   categoryChanges,
   collectionRate,
   trendRows,
+  trendSummary,
 } from "../briefModel";
 
 /** The brief for the month in the URL (`?month=2026-11`), or the last full month. */
@@ -17,10 +26,18 @@ export function useMonthlyBrief() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const options = useMemo(() => monthOptions(new Date()), []);
   const param = searchParams.get("month");
-  const month =
-    param && options.some((o) => o.value === param) ? param : monthKey(lastFullMonth(new Date()));
+  const parsed = param ? parseMonthKey(param) : null;
+  // A valid month from the URL is honoured even when it's older than the
+  // picker's two years: it is added to the list, so picker and URL agree.
+  const valid = parsed && parsed.year >= 2000 && !isAfter(parsed, monthOf(new Date()));
+  const month = valid && param ? param : monthKey(lastFullMonth(new Date()));
+  const options = useMemo(() => {
+    const list = monthOptions(new Date());
+    if (list.some((o) => o.value === month)) return list;
+    const ref = parseMonthKey(month);
+    return ref ? [...list, { value: month, label: monthLabel(ref) }] : list;
+  }, [month]);
 
   const [data, setData] = useState<MonthlyBrief | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,6 +79,7 @@ export function useMonthlyBrief() {
         categories: categoryChanges(data),
         collectionRate: collectionRate(data),
         trend: trendRows(data),
+        trendSummary: trendSummary(data),
       },
     [data]
   );

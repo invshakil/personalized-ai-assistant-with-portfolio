@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { getMonthlyBrief } from "@/services/admin";
 import { s, pdfDate, pdfMoney, pdfResponse } from "@/services/finance/pdfKit";
 import { briefHeadlines } from "@/app/(admin)/admin/reports/monthly/briefModel";
+import { isCrossSiteRequest } from "@/services/_shared/listQuery";
 import { requestedMonth } from "../month";
 
 // The standard PDF fonts have no ৳ glyph.
@@ -43,14 +44,26 @@ function Compare(props: {
 export async function GET(req: Request) {
   const session = await auth();
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  // Rendering is costly; another site must not be able to trigger it repeatedly.
+  if (isCrossSiteRequest(req.headers)) {
+    return Response.json({ error: "Open the PDF from the brief itself" }, { status: 403 });
+  }
 
   const month = requestedMonth(req.url);
   if ("error" in month) return Response.json({ error: month.error }, { status: 400 });
 
   const b = await getMonthlyBrief(month);
   const heads: [string, string, string] = [b.monthLabel, b.previousLabel, b.lastYearLabel];
-  const trio = <T,>(c: { current: T; previous: T; lastYear: T }, pick: (x: T) => number) =>
-    [pick(c.current), pick(c.previous), pick(c.lastYear)] as [number, number, number];
+  // A month with nothing recorded prints as 0 here; the table has no room for words.
+  const trio = <T,>(
+    c: { current: T; previous: T | null; lastYear: T | null },
+    pick: (x: T) => number
+  ) =>
+    [pick(c.current), c.previous ? pick(c.previous) : 0, c.lastYear ? pick(c.lastYear) : 0] as [
+      number,
+      number,
+      number,
+    ];
 
   const buffer = await renderToBuffer(
     <Document>
@@ -72,7 +85,7 @@ export async function GET(req: Request) {
           heads={heads}
           rows={[
             { label: "Income", values: trio(b.business, (x) => x.income) },
-            { label: "Salaries and tools", values: trio(b.business, (x) => x.costs) },
+            { label: "Costs", values: trio(b.business, (x) => x.costs) },
             { label: "Net", values: trio(b.business, (x) => x.net) },
           ]}
         />
@@ -81,6 +94,7 @@ export async function GET(req: Request) {
           heads={heads}
           rows={[
             { label: "Rent collected", values: trio(b.property, (x) => x.collected) },
+            { label: "From advances", values: trio(b.property, (x) => x.advance) },
             { label: "Expenses", values: trio(b.property, (x) => x.expenses) },
             { label: "Net", values: trio(b.property, (x) => x.net) },
           ]}
@@ -114,8 +128,11 @@ export async function GET(req: Request) {
           <Text style={s.value}>{pdfMoney(b.balances.cardDebt)}</Text>
         </View>
         <View style={s.row}>
-          <Text style={s.label}>Rent still owed ({b.property.tenantsOwing} tenants)</Text>
-          <Text style={s.value}>{pdfMoney(b.property.owedAtEnd)}</Text>
+          <Text style={s.label}>
+            Rent owed today ({b.property.tenantsOwing}{" "}
+            {b.property.tenantsOwing === 1 ? "tenant" : "tenants"})
+          </Text>
+          <Text style={s.value}>{pdfMoney(b.property.owed)}</Text>
         </View>
 
         <Text style={s.footer}>

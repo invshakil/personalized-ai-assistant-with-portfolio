@@ -65,9 +65,9 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
       listAccountsWithBalances(end),
     ]);
 
-  const business = (r: MonthRef): BriefBusinessMonth => {
+  const business = (r: MonthRef): BriefBusinessMonth | null => {
     const m = pnl.months.find((x) => x.period === monthKey(r));
-    if (!m) return { income: 0, costs: 0, net: 0 };
+    if (!m) return null;
     return { income: m.income, costs: m.empCosts + m.toolSubs, net: m.netProfit };
   };
 
@@ -75,15 +75,21 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
     [ref.year, propertyNow.yearlyData],
     [lastYear.year, propertyLastYear.yearlyData],
   ]);
-  const property = (r: MonthRef): BriefPropertyMonth => {
+  // yearlyData has all twelve months, so "nothing recorded" means all zeros.
+  const property = (r: MonthRef): BriefPropertyMonth | null => {
     const m = yearly.get(r.year)?.find((x) => x.month === r.month);
-    if (!m) return { collected: 0, expenses: 0, net: 0 };
-    return { collected: m.settled, expenses: m.expenses, net: m.netProfit };
+    if (!m || (!m.collected && !m.advanceApplied && !m.expenses)) return null;
+    return {
+      collected: m.collected,
+      advance: m.advanceApplied,
+      expenses: m.expenses,
+      net: m.netProfit,
+    };
   };
 
-  const money = (r: MonthRef): BriefMoneyMonth => {
+  const money = (r: MonthRef): BriefMoneyMonth | null => {
     const m = savings.series.find((x) => x.period === monthKey(r));
-    if (!m) return { income: 0, expense: 0, savings: 0, savingsRate: 0 };
+    if (!m) return null;
     return { ...m, savingsRate: m.income ? m.savings / m.income : 0 };
   };
 
@@ -105,9 +111,14 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
     if (sameMonth(monthOf(e.date), ref)) slot.total += bdt;
     else slot.previous += bdt;
   }
-  const categories = Array.from(cats.values())
+  const all = Array.from(cats.values());
+  const categories = [...all]
     .sort((a, b) => b.total - a.total || b.previous - a.previous)
     .slice(0, MAX_CATEGORIES);
+  const change = (c: BriefCategory) => Math.abs(Math.round(c.total) - Math.round(c.previous));
+  const [biggestChange = null] = all
+    .filter((c) => change(c) > 0)
+    .sort((a, b) => change(b) - change(a));
 
   // Balances at month end, foreign accounts at today's rate (as Money Manager does).
   const rates = await getLatestRatesToBdt(accounts.map((a) => a.currency));
@@ -126,8 +137,6 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
       .sort((a, b) => b.income - a.income)
       .map((c) => ({ name: c.client, income: c.income }))[0] ?? null;
 
-  const dues = propertyNow.currentMonthTopDue;
-
   return {
     month: monthKey(ref),
     monthLabel: monthLabel(ref),
@@ -135,35 +144,36 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
     lastYearLabel: monthLabel(lastYear),
     isCurrentMonth: sameMonth(ref, monthOf(now)),
     business: {
-      current: business(ref),
+      current: business(ref) ?? { income: 0, costs: 0, net: 0 },
       previous: business(previous),
       lastYear: business(lastYear),
       topClient,
     },
     property: {
-      current: property(ref),
+      current: property(ref) ?? { collected: 0, advance: 0, expenses: 0, net: 0 },
       previous: property(previous),
       lastYear: property(lastYear),
       expected: propertyNow.totalExpected,
-      owedAtEnd: dues.reduce((s, d) => s + d.totalDue, 0),
-      tenantsOwing: dues.length,
+      owed: propertyNow.totalOutstanding,
+      tenantsOwing: propertyNow.tenantsOutstanding,
       occupiedUnits: propertyNow.occupiedUnits,
       totalUnits: propertyNow.totalUnits,
     },
     money: {
-      current: money(ref),
+      current: money(ref) ?? { income: 0, expense: 0, savings: 0, savingsRate: 0 },
       previous: money(previous),
       lastYear: money(lastYear),
       categories,
+      biggestChange,
     },
     balances: { cash, cardDebt, asOf: end.toISOString() },
     trend: Array.from({ length: 6 }, (_, i) => {
       const r = shiftMonth(ref, i - 5);
       return {
         period: monthKey(r),
-        business: business(r).net,
-        property: property(r).net,
-        savings: money(r).savings,
+        business: business(r)?.net ?? 0,
+        property: property(r)?.net ?? 0,
+        savings: money(r)?.savings ?? 0,
       };
     }),
   };

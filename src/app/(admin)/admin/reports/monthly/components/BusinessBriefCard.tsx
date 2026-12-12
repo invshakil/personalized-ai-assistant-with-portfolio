@@ -22,7 +22,7 @@ export default function BusinessBriefCard({ data }: BusinessBriefCardProps) {
       action={{ label: "Report", href: "/admin/reports/financial" }}
     >
       <MetricLine label="Income" value={fmt(b.income)} tone="positive" />
-      <MetricLine label="Salaries and tools" value={fmt(b.costs)} />
+      <MetricLine label="Costs" value={fmt(b.costs)} />
       <MetricLine label="Net" value={fmt(b.net)} tone={signTone(b.net)} total />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {data.business.topClient
