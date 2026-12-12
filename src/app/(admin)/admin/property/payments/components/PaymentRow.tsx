@@ -1,10 +1,12 @@
 import { Fragment } from "react";
-import { Chip, Collapse, IconButton, TableCell, TableRow, Typography } from "@mui/material";
+import { Collapse, IconButton, TableCell, TableRow, Typography } from "@mui/material";
+import StatusPill from "@/components/admin/StatusPill";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import EntityLink from "@/components/admin/EntityLink";
 import type { PaymentTransaction, PaymentWithTenant } from "@/types";
-import { MONTHS, STATUS_COLORS, fmt, type EditPaymentState } from "../types";
+import { MONTHS, STATUS_PILL, type EditPaymentState } from "../types";
 import PaymentRowActionButtons from "./PaymentRowActionButtons";
+import PaymentAmountCells from "./PaymentAmountCells";
 import TransactionLog from "./TransactionLog";
 
 interface PaymentRowProps {
@@ -40,7 +42,12 @@ export default function PaymentRow({
     <Fragment>
       <TableRow hover>
         <TableCell sx={{ width: 32 }}>
-          <IconButton size="small" onClick={() => onToggleExpand(p.id)}>
+          <IconButton
+            size="small"
+            onClick={() => onToggleExpand(p.id)}
+            aria-label={expanded ? "Hide transactions" : "Show transactions"}
+            aria-expanded={expanded}
+          >
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </IconButton>
         </TableCell>
@@ -48,7 +55,7 @@ export default function PaymentRow({
           <EntityLink href={`/admin/property/tenants/${p.tenantId}`} sx={{ fontWeight: 600 }}>
             {p.tenantName}
           </EntityLink>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
             {p.tenantCode}
             {isAllMonths ? ` · ${MONTHS[p.month - 1]} ${p.year}` : ""}
           </Typography>
@@ -60,39 +67,14 @@ export default function PaymentRow({
             <Typography variant="body2">—</Typography>
           )}
         </TableCell>
-        <TableCell data-label="Rent Due">{fmt(p.rentDue)}</TableCell>
-        <TableCell data-label="Cash Paid">{fmt(p.amountPaid)}</TableCell>
-        <TableCell data-label="Advance">
-          {p.advanceApplied > 0 ? (
-            <Typography variant="body2" color="primary.main" sx={{ fontWeight: 600 }}>
-              {fmt(p.advanceApplied)}
-            </Typography>
-          ) : (
-            "—"
-          )}
-        </TableCell>
-        <TableCell data-label="Balance">
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 600 }}
-            color={p.balance > 0 ? "error.main" : "success.main"}
-          >
-            {fmt(p.balance)}
-          </Typography>
-        </TableCell>
+        <PaymentAmountCells payment={p} />
         <TableCell data-label="Status">
-          <Chip
-            label={p.status}
-            size="small"
-            sx={{
-              bgcolor: STATUS_COLORS[p.status]?.bg ?? "action.selected",
-              color: STATUS_COLORS[p.status]?.color ?? "text.primary",
-              fontWeight: 600,
-              fontSize: "0.6875rem",
-            }}
+          <StatusPill
+            label={STATUS_PILL[p.status]?.label ?? p.status}
+            tone={STATUS_PILL[p.status]?.tone ?? "neutral"}
           />
         </TableCell>
-        <TableCell data-label="Actions">
+        <TableCell align="right" data-label="Actions">
           <PaymentRowActionButtons
             payment={p}
             onEdit={onEdit}

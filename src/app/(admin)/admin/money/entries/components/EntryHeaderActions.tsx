@@ -2,7 +2,7 @@ import { Box, Button } from "@mui/material";
 import { Plus, ArrowLeftRight } from "lucide-react";
 import ExportMenuButton, { type ExportFormat } from "@/components/admin/ExportMenuButton";
 
-interface EntryFilterActionsProps {
+interface EntryHeaderActionsProps {
   onOpenTransfer: () => void;
   onOpenAdd: () => void;
   /**
@@ -17,15 +17,15 @@ interface EntryFilterActionsProps {
   exportDisabled?: boolean;
 }
 
-export default function EntryFilterActions({
+export default function EntryHeaderActions({
   onOpenTransfer,
   onOpenAdd,
   disabled = false,
   exportHrefFor,
   exportDisabled = false,
-}: EntryFilterActionsProps) {
+}: EntryHeaderActionsProps) {
   return (
-    <Box sx={{ ml: "auto", display: "flex", gap: 1 }}>
+    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
       <ExportMenuButton hrefFor={exportHrefFor} disabled={exportDisabled} />
       <Button
         variant="outlined"

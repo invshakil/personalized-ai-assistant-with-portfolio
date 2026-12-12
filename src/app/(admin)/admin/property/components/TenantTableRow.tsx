@@ -1,7 +1,7 @@
 import { Box, Chip, TableCell, TableRow, Typography } from "@mui/material";
 import EntityLink from "@/components/admin/EntityLink";
 import type { UnitWithTenant } from "@/types";
-import { fmt } from "../types";
+import { fmt, fmtDay } from "../types";
 import TenantStatusCell from "./TenantStatusCell";
 import TenantRowActions, { type TenantRowActionHandlers } from "./TenantRowActions";
 
@@ -66,13 +66,7 @@ export default function TenantTableRow({ row, showUnit, actions }: TenantTableRo
         )}
       </TableCell>
       <TableCell data-label="Move-in">
-        <Typography variant="body2">
-          {new Date(t.moveInDate).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </Typography>
+        <Typography variant="body2">{fmtDay(t.moveInDate)}</Typography>
       </TableCell>
       <TableCell data-label="Advance Held">
         {t.advancePaid ? (
@@ -87,7 +81,7 @@ export default function TenantTableRow({ row, showUnit, actions }: TenantTableRo
       </TableCell>
       <TableCell data-label="Lease End">
         {t.leaseEndDate ? (
-          <Typography variant="body2">{new Date(t.leaseEndDate).toLocaleDateString()}</Typography>
+          <Typography variant="body2">{fmtDay(t.leaseEndDate)}</Typography>
         ) : (
           <Typography variant="caption" color="text.secondary">
             —

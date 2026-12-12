@@ -72,6 +72,7 @@ export function useAccountsData() {
       cardDebtRows: [...cardDebtByCurrency.entries()],
     };
   }, [accounts]);
+  const activeCount = useMemo(() => accounts.filter((a) => a.isActive).length, [accounts]);
 
   return {
     accounts,
@@ -83,5 +84,6 @@ export function useAccountsData() {
     txLoading,
     cashRows,
     cardDebtRows,
+    activeCount,
   };
 }

@@ -17,6 +17,7 @@ import { useEditTransaction } from "./hooks/useEditTransaction";
 import { usePaymentActions } from "./hooks/usePaymentActions";
 import { useOneOffCharges } from "./hooks/useOneOffCharges";
 import { useVouchers } from "./hooks/useVouchers";
+import PaymentHeaderActions from "./components/PaymentHeaderActions";
 import PaymentFilters from "./components/PaymentFilters";
 import PaymentSummaryStrip from "./components/PaymentSummaryStrip";
 import OverdueAlert from "./components/OverdueAlert";
@@ -48,7 +49,20 @@ export default function PaymentsPage() {
 
   return (
     <Box>
-      <PageHeader title="Monthly Payments" subtitle="Track and record rent payments" />
+      <PageHeader
+        title="Monthly Payments"
+        subtitle="Track and record rent payments"
+        actions={
+          <PaymentHeaderActions
+            month={filters.month}
+            year={filters.year}
+            isAllMonths={filters.isAllMonths}
+            generating={data.generating}
+            hasPayments={data.payments.length > 0}
+            onRegenerate={data.regenerateMonth}
+          />
+        }
+      />
 
       <PaymentFilters
         now={filters.now}
@@ -63,9 +77,6 @@ export default function PaymentsPage() {
         yearOptions={dropdownOptions.yearOptions}
         hasActiveFilters={filters.hasActiveFilters}
         setParams={filters.setParams}
-        generating={data.generating}
-        onRegenerate={data.regenerateMonth}
-        hasPayments={data.payments.length > 0}
       />
 
       {data.genMsg && (

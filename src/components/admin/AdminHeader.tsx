@@ -34,7 +34,7 @@ export default function AdminHeader({ userName, userEmail, onMenuToggle }: Admin
         alignItems: "center",
         justifyContent: "space-between",
         px: { xs: 2, md: 4 },
-        bgcolor: "background.paper",
+        bgcolor: "background.default",
         borderBottom: "1px solid",
         borderColor: "divider",
       }}
