@@ -68,20 +68,22 @@ Defined as CSS variables in `src/styles/_base.scss` (SCSS sources in `_variables
 
 The admin theme is built from settings, not a static object. `createAdminTheme(settings, resolvedMode)` in `src/lib/adminTheme.ts` reads the `AdminThemeSettings` singleton: mode (light, dark, system), primary colour, card shadow and border, border radius, density and font size. The `(admin)` layout loads the singleton on the server with `getThemeSettings()` and passes it down, so there is no flash. Live preference state lives in `components/admin/AdminThemeProvider.tsx`. The owner edits it at `/admin/settings/appearance`.
 
-Dark defaults (light mode supplies its own paper, text and divider values under the same keys):
+The style is "graphite": neutral surfaces with hairline borders, so colour carries meaning only. Dark defaults (light mode supplies its own values under the same keys; dark mode lifts the status colours a little):
 
 | Token                | Dark default | Use                                                          |
 | -------------------- | ------------ | ------------------------------------------------------------ |
-| `background.default` | `#25293c`    | Page background                                              |
-| `background.paper`   | `#2f3349`    | Cards, sidebar, header                                       |
+| `background.default` | `#0f1115`    | Page background, sidebar and top bar                         |
+| `background.paper`   | `#16181d`    | Cards, tables, drawers                                       |
 | `primary.main`       | `#7367f0`    | Accent. User-configurable; light and dark shades are derived |
-| `success.main`       | `#28c76f`    | Active and OK badges                                         |
-| `warning.main`       | `#ff9f43`    | Warnings                                                     |
-| `error.main`         | `#ea5455`    | Errors, overdue                                              |
-| `info.main`          | `#00cfe8`    | Info                                                         |
-| `text.primary`       | `#cfd3ec`    | Main text                                                    |
-| `text.secondary`     | `#8692a8`    | Muted text, labels                                           |
-| `divider`            | rgba         | Borders between sections                                     |
+| `success.main`       | `#1f9d63`    | Money in, paid, active                                       |
+| `warning.main`       | `#e5932b`    | Pending, partial, vacant                                     |
+| `error.main`         | `#e5484d`    | Money out, overdue, errors                                   |
+| `info.main`          | `#3b82c4`    | Transfers, advances                                          |
+| `text.primary`       | `#e6e8ec`    | Main text                                                    |
+| `text.secondary`     | `#959ba6`    | Muted text, labels                                           |
+| `divider`            | rgba         | Hairline borders between sections                            |
+
+The theme also styles every coloured filled `Chip` as a soft tinted pill, gives table headers a quiet band and inputs a faint fill, and turns on tabular figures. Shared list-page pieces in `components/admin/`: `PageHeader` (title plus an `actions` slot), `StatStrip` (a page's figures in one divided strip), `StatusPill` (a status in a tone) and `FilterBar`.
 
 ## Folder structure
 

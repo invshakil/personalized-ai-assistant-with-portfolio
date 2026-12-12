@@ -1,4 +1,4 @@
-import { Box, Card, Chip, Typography } from "@mui/material";
+import StatStrip, { type StatItem } from "@/components/admin/StatStrip";
 import { fmtCurrency } from "../../format";
 
 interface CurrencyTotal {
@@ -13,66 +13,37 @@ interface EntrySummaryProps {
   totalsByCurrency: CurrencyTotal[];
 }
 
+/** The filtered ledger's totals: how many entries, and in, out and net per currency. */
 export default function EntrySummary({ entriesCount, totalsByCurrency }: EntrySummaryProps) {
   if (entriesCount === 0 || totalsByCurrency.length === 0) return null;
-
-  return (
-    <Card
-      sx={{
-        bgcolor: "background.paper",
-        px: 2,
-        py: 1.25,
-        mb: 2,
-        display: "flex",
-        alignItems: "center",
-        gap: 3,
-        flexWrap: "wrap",
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        {entriesCount} {entriesCount === 1 ? "entry" : "entries"}
-      </Typography>
-      {totalsByCurrency.map((t) => (
-        <Box key={t.currency} sx={{ display: "flex", gap: 3, alignItems: "center" }}>
-          {totalsByCurrency.length > 1 && (
-            <Chip size="small" label={t.currency} variant="outlined" sx={{ height: 20 }} />
-          )}
-          {t.income > 0 && (
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                Income
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "success.main" }}>
-                +{fmtCurrency(t.income, t.currency)}
-              </Typography>
-            </Box>
-          )}
-          {t.expense > 0 && (
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                Expense
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "error.main" }}>
-                −{fmtCurrency(t.expense, t.currency)}
-              </Typography>
-            </Box>
-          )}
-          {t.income > 0 && t.expense > 0 && (
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                Net
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{ fontWeight: 700, color: t.net >= 0 ? "success.main" : "error.main" }}
-              >
-                {t.net >= 0 ? "+" : "−"}
-                {fmtCurrency(Math.abs(t.net), t.currency)}
-              </Typography>
-            </Box>
-          )}
-        </Box>
-      ))}
-    </Card>
-  );
+  const several = totalsByCurrency.length > 1;
+  const items: StatItem[] = [
+    { label: "Entries", value: entriesCount.toLocaleString("en-IN") },
+    ...totalsByCurrency.flatMap((t): StatItem[] => {
+      const tag = several ? ` · ${t.currency}` : "";
+      // As before the restyle: a figure shows only when it has something in
+      // it, and Net only when there is both income and expense to net.
+      const cells: StatItem[] = [];
+      if (t.income > 0)
+        cells.push({
+          label: `Income${tag}`,
+          value: `+${fmtCurrency(t.income, t.currency)}`,
+          tone: "positive",
+        });
+      if (t.expense > 0)
+        cells.push({
+          label: `Expense${tag}`,
+          value: `−${fmtCurrency(t.expense, t.currency)}`,
+          tone: "negative",
+        });
+      if (t.income > 0 && t.expense > 0)
+        cells.push({
+          label: `Net${tag}`,
+          value: `${t.net >= 0 ? "+" : "−"}${fmtCurrency(Math.abs(t.net), t.currency)}`,
+          tone: t.net >= 0 ? "positive" : "negative",
+        });
+      return cells;
+    }),
+  ];
+  return <StatStrip items={items} />;
 }

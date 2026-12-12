@@ -33,20 +33,20 @@ export default function TenantTable({ tenants, showUnit, ...actions }: TenantTab
   }
 
   return (
-    <TableContainer component={Card} sx={{ bgcolor: "background.paper" }}>
+    <TableContainer component={Card}>
       <Table size="small" sx={mobileCardTableSx}>
         <TableHead>
           <TableRow>
-            <TableCell sx={{ fontWeight: 700 }}>Code</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
-            {showUnit && <TableCell sx={{ fontWeight: 700 }}>Unit</TableCell>}
-            <TableCell sx={{ fontWeight: 700 }}>Rent</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Services</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Move-in</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Advance Held</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Lease End</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Actions</TableCell>
+            <TableCell>Code</TableCell>
+            <TableCell>Name</TableCell>
+            {showUnit && <TableCell>Unit</TableCell>}
+            <TableCell>Rent</TableCell>
+            <TableCell>Services</TableCell>
+            <TableCell>Move-in</TableCell>
+            <TableCell>Advance Held</TableCell>
+            <TableCell>Lease End</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

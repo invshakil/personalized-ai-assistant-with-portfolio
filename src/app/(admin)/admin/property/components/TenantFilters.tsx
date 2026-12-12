@@ -1,4 +1,5 @@
-import { Box, Button, IconButton, InputAdornment, TextField } from "@mui/material";
+import FilterBar from "@/components/admin/FilterBar";
+import { Button, IconButton, InputAdornment, TextField } from "@mui/material";
 import { Search, X } from "lucide-react";
 import MultiSearchableSelect from "@/components/admin/MultiSearchableSelect";
 import SearchableSelect, { type SelectOption } from "@/components/admin/SearchableSelect";
@@ -27,7 +28,7 @@ export default function TenantFilters({
   setParams,
 }: TenantFiltersProps) {
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 2, alignItems: "center", flexWrap: "wrap" }}>
+    <FilterBar>
       <MultiSearchableSelect
         label="Unit"
         value={unitFilter}
@@ -76,6 +77,6 @@ export default function TenantFilters({
           Clear
         </Button>
       )}
-    </Box>
+    </FilterBar>
   );
 }

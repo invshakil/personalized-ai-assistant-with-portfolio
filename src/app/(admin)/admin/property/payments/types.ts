@@ -1,8 +1,11 @@
-export const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  PAID: { bg: "success.main", color: "#fff" },
-  PARTIAL: { bg: "warning.main", color: "#fff" },
-  PENDING: { bg: "action.selected", color: "text.primary" },
-  OVERDUE: { bg: "error.main", color: "#fff" },
+import type { Tone } from "@/components/admin/dashboard/tone";
+
+/** How each payment status reads: a soft pill in this tone, with this label. */
+export const STATUS_PILL: Record<string, { tone: Tone; label: string }> = {
+  PAID: { tone: "positive", label: "Paid" },
+  PARTIAL: { tone: "warning", label: "Partial" },
+  PENDING: { tone: "neutral", label: "Pending" },
+  OVERDUE: { tone: "negative", label: "Overdue" },
 };
 
 export function fmt(n: number) {

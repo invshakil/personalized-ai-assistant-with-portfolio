@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import { Box, Chip, Collapse, TableCell, TableRow } from "@mui/material";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import EntityLink from "@/components/admin/EntityLink";
+import { Chip, Collapse, TableCell, TableRow } from "@mui/material";
+import StatusPill from "@/components/admin/StatusPill";
+import AccountNameCell from "./AccountNameCell";
 import type { MoneyAccountRow, MoneyEntryRow } from "@/types";
 import { fmtCurrencyExact } from "../../format";
 import AccountTransactionsPanel from "./AccountTransactionsPanel";
@@ -38,16 +38,7 @@ export default function AccountRow({
     <Fragment>
       <TableRow hover onClick={() => onToggleExpand(a.id)} sx={{ cursor: "pointer" }}>
         <TableCell data-label="Name" sx={{ fontWeight: 600 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-            <EntityLink
-              href={`/admin/money/entries?account=${a.id}&period=all`}
-              inline
-              stopPropagation
-            >
-              {a.name}
-            </EntityLink>
-          </Box>
+          <AccountNameCell account={a} expanded={expanded} />
         </TableCell>
         <TableCell data-label="Type">
           {a.accountTypeName}
@@ -63,7 +54,7 @@ export default function AccountRow({
         <TableCell
           align="right"
           data-label="Balance"
-          sx={{ fontWeight: 700, color: balanceColor(a) }}
+          sx={{ fontWeight: 650, whiteSpace: "nowrap", color: balanceColor(a) }}
         >
           {fmtCurrencyExact(a.balance, a.currency)}
         </TableCell>
@@ -71,11 +62,9 @@ export default function AccountRow({
           {a.availableCredit != null ? fmtCurrencyExact(a.availableCredit, a.currency) : "—"}
         </TableCell>
         <TableCell data-label="Status">
-          <Chip
-            size="small"
+          <StatusPill
             label={a.isActive ? "Active" : "Inactive"}
-            color={a.isActive ? "success" : "default"}
-            variant="outlined"
+            tone={a.isActive ? "positive" : "neutral"}
           />
         </TableCell>
         <TableCell data-label="Actions">
@@ -88,7 +77,7 @@ export default function AccountRow({
         </TableCell>
       </TableRow>
       <TableRow>
-        <TableCell colSpan={6} sx={{ p: 0, border: 0, bgcolor: "action.hover" }}>
+        <TableCell colSpan={6} sx={{ p: 0, border: 0, bgcolor: "background.default" }}>
           <Collapse in={expanded} timeout="auto" unmountOnExit>
             <AccountTransactionsPanel accountId={a.id} loading={txLoading} entries={entries} />
           </Collapse>

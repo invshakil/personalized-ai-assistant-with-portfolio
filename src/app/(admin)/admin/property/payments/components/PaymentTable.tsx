@@ -43,19 +43,19 @@ export default function PaymentTable({
   onDeleteTx,
 }: PaymentTableProps) {
   return (
-    <TableContainer component={Card} sx={{ bgcolor: "background.paper" }}>
+    <TableContainer component={Card}>
       <Table size="small" sx={mobileCardTableSx}>
         <TableHead>
           <TableRow>
             <TableCell />
-            <TableCell sx={{ fontWeight: 700 }}>Tenant</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Unit</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Rent Due</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Cash Paid</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Advance</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Balance</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Actions</TableCell>
+            <TableCell>Tenant</TableCell>
+            <TableCell>Unit</TableCell>
+            <TableCell align="right">Rent Due</TableCell>
+            <TableCell align="right">Cash Paid</TableCell>
+            <TableCell align="right">Advance</TableCell>
+            <TableCell align="right">Balance</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell align="right">Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

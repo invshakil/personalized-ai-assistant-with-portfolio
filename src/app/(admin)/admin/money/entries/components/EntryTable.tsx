@@ -43,7 +43,7 @@ export default function EntryTable({
   onAccountClick,
 }: EntryTableProps) {
   return (
-    <TableContainer component={Card} sx={{ bgcolor: "background.paper" }}>
+    <TableContainer component={Card}>
       <Table size="small" sx={mobileCardTableSx}>
         <EntryTableHead sortBy={sortBy} sortDir={sortDir} onToggleSort={onToggleSort} />
         <TableBody>

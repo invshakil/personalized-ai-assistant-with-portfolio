@@ -1,4 +1,6 @@
 import { Chip, TableCell, TableRow, Typography } from "@mui/material";
+import StatusPill from "@/components/admin/StatusPill";
+import type { Tone } from "@/components/admin/dashboard/tone";
 import type { MoneyEntryRow } from "@/types";
 import { fmtDate, DIRECTION_LABEL } from "../../format";
 import EntryAmountCell, { amountColor } from "./EntryAmountCell";
@@ -15,8 +17,8 @@ interface EntryTableRowProps {
   onAccountClick: (accountId: string) => void;
 }
 
-const DIR_COLOR: Record<MoneyEntryRow["direction"], "success" | "warning" | "info"> = {
-  CREDIT: "success",
+const DIR_TONE: Record<MoneyEntryRow["direction"], Tone> = {
+  CREDIT: "positive",
   DEBIT: "warning",
   TRANSFER: "info",
 };
@@ -32,14 +34,14 @@ export default function EntryTableRow({
 }: EntryTableRowProps) {
   return (
     <TableRow hover>
-      <TableCell data-label="Date">{fmtDate(e.date)}</TableCell>
+      <TableCell data-label="Date" sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>
+        {fmtDate(e.date)}
+      </TableCell>
       <TableCell data-label="Type">
-        <Chip
-          size="small"
+        <StatusPill
           label={DIRECTION_LABEL[e.direction]}
-          color={DIR_COLOR[e.direction]}
-          variant="outlined"
-          clickable
+          tone={DIR_TONE[e.direction]}
+          title={`Show only ${DIRECTION_LABEL[e.direction].toLowerCase()}`}
           onClick={() => onTypeClick(e.direction)}
         />
       </TableCell>
@@ -69,7 +71,7 @@ export default function EntryTableRow({
       <TableCell
         align="right"
         data-label="Amount"
-        sx={{ fontWeight: 700, color: amountColor(e.direction) }}
+        sx={{ fontWeight: 600, whiteSpace: "nowrap", color: amountColor(e.direction) }}
       >
         <EntryAmountCell entry={e} />
       </TableCell>

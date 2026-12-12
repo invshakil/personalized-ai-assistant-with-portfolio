@@ -11,7 +11,7 @@ export default function EntryTableHead({ sortBy, sortDir, onToggleSort }: EntryT
   return (
     <TableHead>
       <TableRow>
-        <TableCell sx={{ fontWeight: 700 }}>
+        <TableCell>
           <TableSortLabel
             active={sortBy === "date"}
             direction={sortBy === "date" ? sortDir : "desc"}
@@ -20,8 +20,8 @@ export default function EntryTableHead({ sortBy, sortDir, onToggleSort }: EntryT
             Date
           </TableSortLabel>
         </TableCell>
-        <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>
-        <TableCell sx={{ fontWeight: 700 }}>
+        <TableCell>Type</TableCell>
+        <TableCell>
           <TableSortLabel
             active={sortBy === "category"}
             direction={sortBy === "category" ? sortDir : "asc"}
@@ -30,8 +30,8 @@ export default function EntryTableHead({ sortBy, sortDir, onToggleSort }: EntryT
             Category
           </TableSortLabel>
         </TableCell>
-        <TableCell sx={{ fontWeight: 700 }}>Account</TableCell>
-        <TableCell align="right" sx={{ fontWeight: 700 }}>
+        <TableCell>Account</TableCell>
+        <TableCell align="right">
           <TableSortLabel
             active={sortBy === "amount"}
             direction={sortBy === "amount" ? sortDir : "desc"}
@@ -40,8 +40,8 @@ export default function EntryTableHead({ sortBy, sortDir, onToggleSort }: EntryT
             Amount
           </TableSortLabel>
         </TableCell>
-        <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
-        <TableCell sx={{ fontWeight: 700 }}>Actions</TableCell>
+        <TableCell>Description</TableCell>
+        <TableCell>Actions</TableCell>
       </TableRow>
     </TableHead>
   );
