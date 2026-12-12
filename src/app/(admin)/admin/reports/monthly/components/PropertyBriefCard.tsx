@@ -12,7 +12,7 @@ interface PropertyBriefCardProps {
   collectionRate: number | null;
 }
 
-/** The flats' month: how much of the rent came in, costs, and who still owes. */
+/** The flats' month: how much of the rent came in, costs, and what was left unpaid. */
 export default function PropertyBriefCard({ data, collectionRate }: PropertyBriefCardProps) {
   const p = data.property;
   return (
@@ -39,7 +39,7 @@ export default function PropertyBriefCard({ data, collectionRate }: PropertyBrie
         <MetricLine label="Expenses" value={fmt(p.current.expenses)} />
         <MetricLine label="Net" value={fmt(p.current.net)} tone={signTone(p.current.net)} total />
         <MetricLine
-          label={`Owed today (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
+          label={`Unpaid on bills to ${data.monthLabel.split(" ")[0]} (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
           value={fmt(p.owed)}
           tone={p.owed > 0 ? "warning" : "neutral"}
         />

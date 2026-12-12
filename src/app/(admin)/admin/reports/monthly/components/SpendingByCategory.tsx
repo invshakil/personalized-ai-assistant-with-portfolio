@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import MetricLine from "@/components/admin/dashboard/MetricLine";
 import { toneText } from "@/components/admin/dashboard/tone";
-import type { CategoryChange } from "../briefModel";
+import type { CategoryChange } from "@/lib/monthlyBriefModel";
 import { fmt } from "../../../finance/format";
 
 interface SpendingByCategoryProps {
@@ -36,6 +36,7 @@ export default function SpendingByCategory({ categories, previousLabel }: Spendi
               </>
             }
             value={fmt(c.total)}
+            wrapLabel
           />
         ))
       )}

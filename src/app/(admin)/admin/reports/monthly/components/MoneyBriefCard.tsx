@@ -5,7 +5,7 @@ import MetricLine from "@/components/admin/dashboard/MetricLine";
 import ProgressMeter from "@/components/admin/dashboard/ProgressMeter";
 import { signTone } from "@/components/admin/dashboard/tone";
 import type { MonthlyBrief } from "@/types";
-import type { CategoryChange } from "../briefModel";
+import type { CategoryChange } from "@/lib/monthlyBriefModel";
 import { fmt } from "../../../finance/format";
 import SpendingByCategory from "./SpendingByCategory";
 

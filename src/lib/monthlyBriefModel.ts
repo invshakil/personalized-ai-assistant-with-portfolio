@@ -3,7 +3,9 @@
 import type { BriefCategory, MonthlyBrief } from "@/types";
 import type { Tone } from "@/components/admin/dashboard/tone";
 import { parseMonthKey, shortMonthLabel } from "@/lib/briefMonth";
-import { fmt } from "../../finance/format";
+
+/** ৳12,34,567, as the Financial Tracker writes amounts. */
+const fmt = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** Zero is neither good nor bad: an empty month shouldn't show green. */

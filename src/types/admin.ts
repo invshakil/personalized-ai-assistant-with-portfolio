@@ -181,7 +181,7 @@ export interface MonthlyBrief {
   };
   property: BriefCompare<BriefPropertyMonth> & {
     expected: number; // rent billed this month, including carried arrears
-    owed: number; // still unpaid today on bills up to this month
+    owed: number; // unpaid on each tenant's latest bill up to this month
     tenantsOwing: number;
     occupiedUnits: number;
     totalUnits: number;

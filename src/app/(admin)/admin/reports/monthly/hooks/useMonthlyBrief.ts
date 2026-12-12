@@ -19,7 +19,7 @@ import {
   collectionRate,
   trendRows,
   trendSummary,
-} from "../briefModel";
+} from "@/lib/monthlyBriefModel";
 
 /** The brief for the month in the URL (`?month=2026-11`), or the last full month. */
 export function useMonthlyBrief() {

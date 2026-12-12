@@ -2,7 +2,7 @@ import { Document, Page, Text, View, renderToBuffer } from "@react-pdf/renderer"
 import { auth } from "@/lib/auth";
 import { getMonthlyBrief } from "@/services/admin";
 import { s, pdfDate, pdfMoney, pdfResponse } from "@/services/finance/pdfKit";
-import { briefHeadlines } from "@/app/(admin)/admin/reports/monthly/briefModel";
+import { briefHeadlines } from "@/lib/monthlyBriefModel";
 import { isCrossSiteRequest } from "@/services/_shared/listQuery";
 import { requestedMonth } from "../month";
 
@@ -14,7 +14,7 @@ const COL = { flex: 1, textAlign: "right" as const };
 function Compare(props: {
   title: string;
   heads: [string, string, string];
-  rows: { label: string; values: [number, number, number] }[];
+  rows: { label: string; values: [number, number | null, number | null] }[];
 }) {
   return (
     <View>
@@ -32,7 +32,7 @@ function Compare(props: {
           <Text style={[s.trText, { flex: 1.4 }]}>{r.label}</Text>
           {r.values.map((v, i) => (
             <Text key={i} style={[s.trText, COL]}>
-              {pdfMoney(v)}
+              {v == null ? "No records" : pdfMoney(v)}
             </Text>
           ))}
         </View>
@@ -54,16 +54,16 @@ export async function GET(req: Request) {
 
   const b = await getMonthlyBrief(month);
   const heads: [string, string, string] = [b.monthLabel, b.previousLabel, b.lastYearLabel];
-  // A month with nothing recorded prints as 0 here; the table has no room for words.
+  // A comparison month with nothing recorded says so, rather than a 0 that
+  // would read as growth.
   const trio = <T,>(
     c: { current: T; previous: T | null; lastYear: T | null },
     pick: (x: T) => number
-  ) =>
-    [pick(c.current), c.previous ? pick(c.previous) : 0, c.lastYear ? pick(c.lastYear) : 0] as [
-      number,
-      number,
-      number,
-    ];
+  ): [number, number | null, number | null] => [
+    pick(c.current),
+    c.previous ? pick(c.previous) : null,
+    c.lastYear ? pick(c.lastYear) : null,
+  ];
 
   const buffer = await renderToBuffer(
     <Document>
@@ -118,7 +118,9 @@ export async function GET(req: Request) {
           </View>
         ))}
 
-        <Text style={s.sectionTitle}>At the end of the month</Text>
+        <Text style={s.sectionTitle}>
+          {b.isCurrentMonth ? "Balances today" : `At the end of ${b.monthLabel}`}
+        </Text>
         <View style={s.row}>
           <Text style={s.label}>Cash and bank</Text>
           <Text style={s.value}>{pdfMoney(b.balances.cash)}</Text>
@@ -129,7 +131,7 @@ export async function GET(req: Request) {
         </View>
         <View style={s.row}>
           <Text style={s.label}>
-            Rent owed today ({b.property.tenantsOwing}{" "}
+            Rent unpaid on bills up to {b.monthLabel} ({b.property.tenantsOwing}{" "}
             {b.property.tenantsOwing === 1 ? "tenant" : "tenants"})
           </Text>
           <Text style={s.value}>{pdfMoney(b.property.owed)}</Text>

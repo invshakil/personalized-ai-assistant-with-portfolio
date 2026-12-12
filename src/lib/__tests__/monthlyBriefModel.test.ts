@@ -9,7 +9,7 @@ import {
   collectionRate,
   trendRows,
   versus,
-} from "../briefModel";
+} from "../monthlyBriefModel";
 import { isAfter, lastFullMonth, monthOptions, parseMonthKey, shiftMonth } from "@/lib/briefMonth";
 
 const zeroBiz = { income: 0, costs: 0, net: 0 };

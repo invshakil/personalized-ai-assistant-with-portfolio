@@ -1,5 +1,5 @@
 import StatStrip from "@/components/admin/StatStrip";
-import type { BriefTile } from "../briefModel";
+import type { BriefTile } from "@/lib/monthlyBriefModel";
 
 interface BriefTilesProps {
   tiles: BriefTile[];

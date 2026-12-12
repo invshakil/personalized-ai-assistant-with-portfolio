@@ -75,10 +75,11 @@ export async function getMonthlyBrief(ref: MonthRef, now = new Date()): Promise<
     [ref.year, propertyNow.yearlyData],
     [lastYear.year, propertyLastYear.yearlyData],
   ]);
-  // yearlyData has all twelve months, so "nothing recorded" means all zeros.
+  // yearlyData has all twelve months, so "nothing recorded" means no bills
+  // and no expenses. A month billed but not yet paid still counts.
   const property = (r: MonthRef): BriefPropertyMonth | null => {
     const m = yearly.get(r.year)?.find((x) => x.month === r.month);
-    if (!m || (!m.collected && !m.advanceApplied && !m.expenses)) return null;
+    if (!m || (!m.bills && !m.expenses)) return null;
     return {
       collected: m.collected,
       advance: m.advanceApplied,
