@@ -8,4 +8,5 @@
 - **Month-end balances:** `listAccountsWithBalances` takes an optional `asOf` date and counts only entries up to it. Opening balances always count, because they are often back-dated. Foreign-currency accounts use today's rate, as Money Manager does.
 - **Opens on the last full month**, because a brief is about a month that's over. The current month is in the picker, marked "so far". The month is in the URL.
 - **Where it sits:** in the sidebar under Overview, and as the Overview's report button. `/admin/reports` now opens the brief instead of the Financial Tracker report.
+- **Looks like the restyled pages:** it uses the graphite style from #25: the month picker and PDF beside the title, and the three results in one figure strip. The cards below link on to each area's report.
 - **Instead of:** an AI-written summary. The sentences are worked out by tested code, so they never invent a figure.

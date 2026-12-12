@@ -32,7 +32,6 @@ export interface BriefTile {
   value: string;
   tone: Tone;
   hint: string;
-  href: string;
 }
 
 /** The three results of the month, each against last month and last year. */
@@ -42,8 +41,7 @@ export function briefTiles(b: MonthlyBrief): BriefTile[] {
     key: BriefTile["key"],
     label: string,
     c: { current: T; previous: T | null; lastYear: T | null },
-    pick: (x: T) => number,
-    href: string
+    pick: (x: T) => number
   ): BriefTile => {
     const now = pick(c.current);
     const before = c.previous && pick(c.previous);
@@ -54,13 +52,12 @@ export function briefTiles(b: MonthlyBrief): BriefTile[] {
       value: fmt(now),
       tone: valueTone(now),
       hint: `${versus(now, before, prev)} · ${versus(now, yearAgo, b.lastYearLabel)}`,
-      href,
     };
   };
   return [
-    make("business", "Business net", b.business, (x) => x.net, "/admin/reports/financial"),
-    make("property", "Property net", b.property, (x) => x.net, "/admin/reports/property"),
-    make("savings", "Personal savings", b.money, (x) => x.savings, "/admin/money"),
+    make("business", "Business net", b.business, (x) => x.net),
+    make("property", "Property net", b.property, (x) => x.net),
+    make("savings", "Personal savings", b.money, (x) => x.savings),
   ];
 }
 

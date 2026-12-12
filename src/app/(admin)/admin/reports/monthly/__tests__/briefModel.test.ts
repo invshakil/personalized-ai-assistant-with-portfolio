@@ -70,8 +70,8 @@ test("tiles show each result against last month and last year", () => {
   assert.equal(biz?.tone, "positive");
   assert.equal(biz?.hint, "৳2,000 more than October · ৳1,000 less than November 2025");
   assert.deepEqual(
-    tiles.map((t) => t.href),
-    ["/admin/reports/financial", "/admin/reports/property", "/admin/money"]
+    tiles.map((t) => t.label),
+    ["Business net", "Property net", "Personal savings"]
   );
 });
 

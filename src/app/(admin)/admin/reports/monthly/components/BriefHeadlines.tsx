@@ -7,7 +7,7 @@ interface BriefHeadlinesProps {
 /** The month in a few plain sentences, before any number grid. */
 export default function BriefHeadlines({ lines }: BriefHeadlinesProps) {
   return (
-    <Card sx={{ p: { xs: 2, md: 2.5 } }}>
+    <Card sx={{ p: { xs: 2, md: 2.5 }, mb: { xs: 2, md: 3 } }}>
       <Typography variant="overline" color="text.secondary" component="h2">
         The month in brief
       </Typography>

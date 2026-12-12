@@ -17,7 +17,7 @@ export default function MonthlyBriefPage() {
     useMonthlyBrief();
 
   return (
-    <Box sx={{ display: "grid", gap: { xs: 1.5, md: 2 } }}>
+    <Box>
       <BriefHeader
         month={month}
         options={options}
@@ -46,12 +46,13 @@ export default function MonthlyBriefPage() {
             sx={{
               display: "grid",
               gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
-              gap: { xs: 1.5, md: 2 },
+              gap: { xs: 2, md: 3 },
               alignItems: "start",
+              mb: { xs: 2, md: 3 },
             }}
           >
             <MoneyBriefCard data={data} categories={view.categories} />
-            <Box sx={{ display: "grid", gap: { xs: 1.5, md: 2 } }}>
+            <Box sx={{ display: "grid", gap: { xs: 2, md: 3 } }}>
               <BusinessBriefCard data={data} />
               <PropertyBriefCard data={data} collectionRate={view.collectionRate} />
             </Box>
