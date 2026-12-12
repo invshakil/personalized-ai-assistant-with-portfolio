@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The Reports group lands on the Financial Tracker report by default.
+// The Reports group lands on the Monthly brief, the one report that covers everything.
 export default function Page() {
-  redirect("/admin/reports/financial");
+  redirect("/admin/reports/monthly");
 }

@@ -446,7 +446,9 @@ Service folders: `src/services/solar/` and `src/services/solis/`. API: `/api/adm
 
 ### Reports (`/admin/reports`)
 
-`/admin/reports` redirects to `/admin/reports/financial`. The hub has three pages: `financial`, `property` and `solar`. Reports are served by each domain's `reports.ts` and `dashboard.ts`.
+`/admin/reports` redirects to `/admin/reports/monthly`. The hub has four pages: `monthly`, `financial`, `property` and `solar`. Reports are served by each domain's `reports.ts` and `dashboard.ts`.
+
+The **Monthly brief** (`/admin/reports/monthly?month=2026-11`) shows one month across the business, the flats and personal money, each against the month before and the same month a year earlier. `getMonthlyBrief()` (`services/admin/monthlyBrief.ts`) reads the services each domain's own report uses: `getMonthlyPnl`, `getDashboardStats`, `getPersonalSavings`, `getClientProfitability` and `listAccountsWithBalances(asOf)` for month-end balances. The three areas are never added together, because money taken home from the business or the flats is also personal income. API: `GET /api/admin/monthly-brief` and `/pdf`, both with `?month=`; no month means the last full month. Month maths is in `src/lib/briefMonth.ts`; the sentences and comparisons are in `reports/monthly/briefModel.ts`, both unit-tested.
 
 ### AI Assistant (`/admin/ai-assistant`) and AI Settings (`/admin/settings/ai`)
 

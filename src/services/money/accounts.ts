@@ -16,17 +16,21 @@ interface Flows {
   transferIn: number;
 }
 
-/** Build a per-account flow map from the whole ledger (single grouped scan). */
-async function accountFlows(): Promise<Map<string, Flows>> {
+/**
+ * Build a per-account flow map from the whole ledger (single grouped scan), or
+ * from the entries dated on or before `asOf` when it is given.
+ */
+async function accountFlows(asOf?: Date): Promise<Map<string, Flows>> {
+  const dated = asOf ? { date: { lte: asOf } } : {};
   const [byDir, transfersIn] = await Promise.all([
     db.moneyEntry.groupBy({
       by: ["accountId", "direction"],
-      where: { accountId: { not: null } },
+      where: { accountId: { not: null }, ...dated },
       _sum: { amount: true },
     }),
     db.moneyEntry.groupBy({
       by: ["transferAccountId"],
-      where: { direction: "TRANSFER", transferAccountId: { not: null } },
+      where: { direction: "TRANSFER", transferAccountId: { not: null }, ...dated },
       // Transfer-in is the DESTINATION-currency amount (toAmount), which equals
       // `amount` for same-currency transfers (and for all backfilled legacy rows).
       _sum: { toAmount: true },
@@ -57,7 +61,12 @@ function balanceOf(openingBalance: number, f: Flows | undefined): number {
   return openingBalance + f.credit - f.debit - f.transferOut + f.transferIn;
 }
 
-export async function listAccountsWithBalances(): Promise<MoneyAccountRow[]> {
+/**
+ * Every account with its ledger balance. With `asOf`, the balance counting only
+ * entries dated on or before it. Opening balances always count: an account's
+ * opening balance is often back-dated, so its creation date says little.
+ */
+export async function listAccountsWithBalances(asOf?: Date): Promise<MoneyAccountRow[]> {
   const [accounts, flows] = await Promise.all([
     db.moneyAccount.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -66,7 +75,7 @@ export async function listAccountsWithBalances(): Promise<MoneyAccountRow[]> {
         accountType: { select: { name: true, isActive: true, sortOrder: true } },
       },
     }),
-    accountFlows(),
+    accountFlows(asOf),
   ]);
 
   return accounts.map((a) => {
