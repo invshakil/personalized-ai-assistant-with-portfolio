@@ -92,7 +92,6 @@ A backlog list, not a plan. Limits: 300 lines for a page or orchestrator (`*Page
 | ------------------------------------------------------------------ | ----- |
 | `app/(admin)/admin/settings/solar/SolarSettingsPage.tsx`           | 630   |
 | `app/(admin)/admin/settings/booking/BookingSettingsPage.tsx`       | 605   |
-| `app/(admin)/admin/OverviewPage.tsx`                               | 584   |
 | `app/(admin)/admin/settings/backup/BackupSettingsPage.tsx`         | 576   |
 | `app/(admin)/admin/settings/appearance/AppearanceSettingsPage.tsx` | 342   |
 

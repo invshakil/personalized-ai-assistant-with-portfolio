@@ -170,6 +170,8 @@ components/admin/
 
 Shared admin components used across features: `SearchableSelect`, `MultiSearchableSelect`, `CurrencySelect`, `CurrencyMultiSelect`, `AccountTypeAccountSelect`, `NumberField`, `EntityLink`, `ConfirmDialog`, `ExportMenuButton`, `PendingActionCard`, `ChatMessage`, `Markdown`, `PayeeDocuments`, `TenantDocuments`. `StatCard` and `FormField` are legacy helpers.
 
+Dashboards and reports share the blocks in `components/admin/dashboard/`: `MetricTile` (one headline number), `SectionCard` (a card with an icon, title, period and one link), `MetricLine`, `ProgressMeter` and `ReportHeader`. Colour comes from `tone.ts`, which maps a meaning (positive, negative, warning, info, primary, neutral) to theme palette keys, so the Appearance settings apply.
+
 The sidebar has no top-level Reports item. Property, Financial Tracker and Solar each carry their own Reports child.
 
 ## Authentication and sessions
@@ -369,7 +371,7 @@ A fee is a separate expense DEBIT on the same account, linked to its parent entr
 
 ### Overview (`/admin`)
 
-A live cross-domain snapshot from `getAdminOverview()` (`services/admin/overview.ts`): this-month business and property figures, subscription run-rate, rent due, top dues, AI spend cards and a monthly AI cost chart (`AiSpendPanel`).
+A live cross-domain snapshot from `getAdminOverview()` (`services/admin/overview.ts`) and the AI usage summary. `overviewModel.ts` works out, as pure tested functions, the eight headline tiles and a "Needs attention" list (unpaid rent, urgent once any is overdue; AI over budget; overspending; card debt; a business loss). Below them sit the Business, Property and Personal money cards and the AI usage card. The page is an orchestrator over `hooks/useOverview.ts` and `components/`.
 
 ### Property (`/admin/property`)
 

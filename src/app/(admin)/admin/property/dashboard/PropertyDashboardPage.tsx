@@ -2,19 +2,10 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  Box,
-  Card,
-  Typography,
-  CircularProgress,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Alert,
-} from "@mui/material";
+import { Box, Card, Typography, CircularProgress, Alert } from "@mui/material";
 
-import PageHeader from "@/components/admin/PageHeader";
+import ReportHeader from "@/components/admin/dashboard/ReportHeader";
+import SearchableSelect from "@/components/admin/SearchableSelect";
 import { MONTHS } from "./format";
 import { useDashboardData } from "./hooks/useDashboardData";
 import DashboardStatsRow from "./components/DashboardStatsRow";
@@ -33,6 +24,15 @@ const PropertyCharts = dynamic(() => import("./PropertyCharts"), {
   ),
 });
 
+// The year picker reaches back three years and one ahead of this one, so it
+// never runs out as time passes.
+const THIS_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => String(THIS_YEAR - 3 + i)).map((y) => ({
+  value: y,
+  label: y,
+}));
+const MONTH_OPTIONS = MONTHS.map((m, i) => ({ value: String(i + 1), label: m }));
+
 export default function PropertyDashboardPage() {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -41,31 +41,25 @@ export default function PropertyDashboardPage() {
 
   return (
     <Box>
-      <PageHeader title="Property Dashboard" subtitle="Financial overview and analytics" />
-
-      {/* Month/year selector */}
-      <Box sx={{ display: "flex", gap: 2, mb: 3, alignItems: "center" }}>
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <InputLabel>Month</InputLabel>
-          <Select label="Month" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-            {MONTHS.map((m, i) => (
-              <MenuItem key={i + 1} value={i + 1}>
-                {m}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 100 }}>
-          <InputLabel>Year</InputLabel>
-          <Select label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {[2025, 2026, 2027, 2028].map((y) => (
-              <MenuItem key={y} value={y}>
-                {y}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Box>
+      <ReportHeader
+        title="Property Dashboard"
+        subtitle="Did the rent come in, and what did the property earn? One month at a time."
+      >
+        <SearchableSelect
+          label="Month"
+          value={String(month)}
+          options={MONTH_OPTIONS}
+          onChange={(v) => v && setMonth(Number(v))}
+          sx={{ minWidth: 150 }}
+        />
+        <SearchableSelect
+          label="Year"
+          value={String(year)}
+          options={YEAR_OPTIONS}
+          onChange={(v) => v && setYear(Number(v))}
+          sx={{ minWidth: 110 }}
+        />
+      </ReportHeader>
 
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>

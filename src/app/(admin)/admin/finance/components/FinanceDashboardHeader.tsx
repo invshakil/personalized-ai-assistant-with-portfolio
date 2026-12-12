@@ -1,9 +1,11 @@
-import { Box, Button, FormControl, InputLabel, MenuItem, Select } from "@mui/material";
+import { Button } from "@mui/material";
 import { Download } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
+import ReportHeader from "@/components/admin/dashboard/ReportHeader";
+import SearchableSelect from "@/components/admin/SearchableSelect";
 import { RANGE_LABELS, type RangePreset } from "../format";
 
 const RANGE_ORDER: RangePreset[] = ["M1", "M3", "M6", "FY", "Y1", "Y2", "ALL"];
+const RANGE_OPTIONS = RANGE_ORDER.map((r) => ({ value: r, label: RANGE_LABELS[r] }));
 
 interface FinanceDashboardHeaderProps {
   range: RangePreset;
@@ -11,45 +13,34 @@ interface FinanceDashboardHeaderProps {
   reportPdfHref: string;
 }
 
+/** The report's title, its date range and the PDF download, on one line. */
 export default function FinanceDashboardHeader({
   range,
   onRangeChange,
   reportPdfHref,
 }: FinanceDashboardHeaderProps) {
   return (
-    <>
-      <PageHeader
-        title="Financial Tracker"
-        subtitle="Business income, costs & profit by date range"
+    <ReportHeader
+      title="Financial Tracker"
+      subtitle="Is the business making money, and from whom? Income, costs and profit by date range."
+    >
+      <SearchableSelect
+        label="Date range"
+        value={range}
+        options={RANGE_OPTIONS}
+        onChange={(v) => v && onRangeChange(v as RangePreset)}
+        sx={{ minWidth: 180 }}
       />
-      <Box sx={{ display: "flex", gap: 2, mb: 3, alignItems: "center", flexWrap: "wrap" }}>
-        <FormControl size="small" sx={{ minWidth: 180 }}>
-          <InputLabel>Date range</InputLabel>
-          <Select
-            label="Date range"
-            value={range}
-            onChange={(e) => onRangeChange(e.target.value as RangePreset)}
-          >
-            {RANGE_ORDER.map((r) => (
-              <MenuItem key={r} value={r}>
-                {RANGE_LABELS[r]}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Box sx={{ ml: "auto" }}>
-          <a
-            href={reportPdfHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ textDecoration: "none" }}
-          >
-            <Button variant="outlined" startIcon={<Download size={16} />}>
-              Download report PDF
-            </Button>
-          </a>
-        </Box>
-      </Box>
-    </>
+      <Button
+        component="a"
+        href={reportPdfHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="outlined"
+        startIcon={<Download size={16} />}
+      >
+        Download PDF
+      </Button>
+    </ReportHeader>
   );
 }

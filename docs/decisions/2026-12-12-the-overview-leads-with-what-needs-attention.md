@@ -1,0 +1,11 @@
+# The Overview leads with what needs attention, in calm theme colours (#24)
+
+**The Overview and the Financial Tracker and Property reports were redesigned, keeping their figures and the pages they link to: a "Needs attention" list first, calm tiles in theme colours, and cards that share one set of building blocks** (Shakil asked for a smarter, less dated design; Claude chose the design, 12 Dec 2026).
+
+- **Why attention first:** the old Overview opened with eight loud tiles of equal weight, so unpaid rent looked the same as the subscription total. What needs action now is listed first, each with a link to act: unpaid rent (urgent once any of it is overdue), AI over budget, spending over income, card debt, a business loss. When there is none, one line says so. The list waits for AI usage to load, so it never flips from "all clear" to "over budget".
+- **Why calm tiles:** each tile had its own hardcoded colour, glow and animation, which read as a template and ignored the Appearance settings. Colour now carries meaning only (good, bad, needs a look), comes from the theme palette through `tone.ts`, and uses a darker shade for text in light mode so green and orange stay readable.
+- **Why shared blocks:** the Overview, the Financial Tracker report and the Property report each had their own stat card. They now use `components/admin/dashboard/`, so all three look and behave the same.
+- **Reports:** the Financial Tracker report's ten stat cards became four tiles and a few plain sentences (best month, biggest client and how much depends on it, client count); salaries and tools sit under Costs. The Property report got the same header and tiles, and its year picker no longer stops at 2028.
+- **What did change on the Overview:** a few derived figures and links were added: the attention list and its links, a savings rate under Personal savings, and a Settings link on the AI usage card. The rent tile says how many tenants still have to pay rather than calling them all overdue.
+- **Not changed:** the Solar report, the API and every service, and the figures each number is calculated from.
+- **Instead of:** adding new reports in the same change. The analysis of which reports would serve better is in the PR, for Shakil to pick from.

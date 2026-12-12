@@ -1,35 +1,49 @@
 import { Box } from "@mui/material";
+import { AlertTriangle, Home, PiggyBank, Users } from "lucide-react";
+import MetricTile from "@/components/admin/dashboard/MetricTile";
 import type { PropertyDashboardStats } from "@/types";
 import { fmt } from "../format";
-import StatCard from "./StatCard";
 
 interface TenantStatsRowProps {
   data: PropertyDashboardStats;
 }
 
+/** Who is renting: tenants, occupancy, advances held, and overdue tenants. */
 export default function TenantStatsRow({ data }: TenantStatsRowProps) {
+  const occupancy = Math.round((data.occupiedUnits / Math.max(data.totalUnits, 1)) * 100);
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-      <StatCard label="Active Tenants" value={String(data.activeTenantsCount)} />
-      <StatCard
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" },
+        gap: { xs: 1.5, md: 2 },
+        mb: { xs: 2, md: 3 },
+      }}
+    >
+      <MetricTile label="Active tenants" value={String(data.activeTenantsCount)} icon={Users} />
+      <MetricTile
         label="Occupancy"
-        value={`${data.occupiedUnits}/${data.totalUnits}`}
-        sub={`${Math.round((data.occupiedUnits / Math.max(data.totalUnits, 1)) * 100)}% occupied`}
+        value={`${data.occupiedUnits} of ${data.totalUnits}`}
+        icon={Home}
+        tone="info"
+        hint={`${occupancy}% of units let`}
       />
-      <StatCard
-        label="Advance Held"
+      <MetricTile
+        label="Advance held"
         value={fmt(data.totalAdvanceHeld)}
-        sub={`${data.tenantsWithAdvance} tenants`}
-        color="primary.main"
+        icon={PiggyBank}
+        tone="primary"
+        hint={`${data.tenantsWithAdvance} tenant${data.tenantsWithAdvance === 1 ? "" : "s"}`}
       />
-      {data.overdueCount > 0 && (
-        <StatCard
-          label="Overdue"
-          value={String(data.overdueCount)}
-          color="error.main"
-          sub="need attention"
-        />
-      )}
+      <MetricTile
+        label="Overdue"
+        value={String(data.overdueCount)}
+        icon={AlertTriangle}
+        tone={data.overdueCount > 0 ? "negative" : "positive"}
+        colorValue={data.overdueCount > 0}
+        hint={data.overdueCount > 0 ? "tenants behind on rent" : "nobody behind on rent"}
+        href={data.overdueCount > 0 ? "/admin/property/payments" : undefined}
+      />
     </Box>
   );
 }

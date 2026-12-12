@@ -53,7 +53,7 @@ export default function FinanceDashboardPage() {
     <Box>
       {header}
 
-      <FinanceTotalsRow totals={data.totals} />
+      <FinanceTotalsRow totals={data.totals} insights={insights} />
       <FinanceInsightsRow insights={insights} />
 
       <FinanceCharts data={data} />
