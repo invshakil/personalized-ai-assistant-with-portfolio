@@ -187,6 +187,7 @@ export async function getDashboardStats(month: number, year: number) {
     return {
       month: m,
       label,
+      bills: inMonth.length,
       collected,
       advanceApplied,
       settled,
@@ -285,6 +286,12 @@ export async function getDashboardStats(month: number, year: number) {
     overdueCount,
     yearlyData,
     topDue,
+    // What each tenant's latest bill up to this month still shows as unpaid
+    // (arrears carry forward into it). A later payment settles the next bill,
+    // not this one, so for a past month this is "unpaid as of then", not today.
+    // topDue is cut to ten tenants; this is the full total.
+    totalOutstanding: dueEntries.reduce((sum, d) => sum + d.totalDue, 0),
+    tenantsOutstanding: dueEntries.length,
     currentMonthTopDue,
     pendingRentChanges: pendingRentChanges.map((rc) => ({
       id: rc.id,

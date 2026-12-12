@@ -29,7 +29,7 @@ Every planned module except Renovation is built and deployed. The site runs on t
 | Trips             | `/admin/trips`, public `/trips/<slug>`                           | `src/services/trips/`                        | Group trips: participants, split ledger, settlements, who owes whom, trip wallet, public cost guide                                                    |
 | Bookings          | `/admin/bookings`, `/admin/settings/booking`, public form on `/` | `src/services/booking/`                      | Google Calendar and Meet, Turnstile, honeypot, rate limit                                                                                              |
 | Solar             | `/admin/reports/solar`, `/admin/settings/solar`                  | `src/services/solar/`, `src/services/solis/` | Read-only SolisCloud telemetry, slab tariffs, payback, weather                                                                                         |
-| Reports           | `/admin/reports/financial`, `/property`, `/solar`                | each domain's `reports.ts`                   | `/admin/reports` redirects to the financial report                                                                                                     |
+| Reports           | `/admin/reports/monthly`, `/financial`, `/property`, `/solar`    | each domain's `reports.ts`                   | `/admin/reports` redirects to the Monthly brief                                                                                                        |
 | AI Assistant      | `/admin/ai-assistant`                                            | `src/services/ai/`                           | Streaming chat, read tools, write tools behind an approval gate, saved conversations                                                                   |
 | AI Settings       | `/admin/settings/ai`                                             | `src/services/ai/`                           | Provider, model, encrypted key, monthly budget, prepaid credit                                                                                         |
 | Site Settings     | `/admin/settings`                                                | `src/services/admin/siteSettings.ts`         | Availability, tagline, bio, CV URL                                                                                                                     |
@@ -110,7 +110,7 @@ Shared admin components (`components/admin/`) have a 150-line limit in CODING_ST
 | File                                                                         | Lines |
 | ---------------------------------------------------------------------------- | ----- |
 | `components/portfolio/BookConsultation.tsx`                                  | 549   |
-| `components/admin/AdminSidebar.tsx`                                          | 412   |
+| `components/admin/AdminSidebar.tsx`                                          | 284   |
 | `components/admin/ChatMessage.tsx`                                           | 346   |
 | `components/admin/TenantDocuments.tsx`                                       | 255   |
 | `components/admin/PayeeDocuments.tsx`                                        | 230   |

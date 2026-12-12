@@ -9,6 +9,7 @@ const routeLabels: Record<string, string> = {
   "/admin/property": "Property",
   "/admin/finance": "Finance",
   "/admin/reports": "Reports",
+  "/admin/reports/monthly": "Monthly brief",
   "/admin/reports/financial": "Financial Tracker Reports",
   "/admin/reports/property": "Property Reports",
   "/admin/renovation": "Renovation",
