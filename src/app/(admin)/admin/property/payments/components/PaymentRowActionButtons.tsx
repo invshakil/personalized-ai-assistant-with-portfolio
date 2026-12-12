@@ -1,8 +1,10 @@
-import { Box, IconButton, Tooltip } from "@mui/material";
+import { useState } from "react";
+import { Box, Button, IconButton, Tooltip } from "@mui/material";
 import {
   BadgePercent,
   Download,
   FileDown,
+  MoreHorizontal,
   Pencil,
   Plus,
   ReceiptText,
@@ -11,6 +13,7 @@ import {
 } from "lucide-react";
 import type { PaymentWithTenant } from "@/types";
 import type { EditPaymentState } from "../types";
+import PaymentMoreMenu, { type MenuAction } from "./PaymentMoreMenu";
 
 interface PaymentRowActionButtonsProps {
   payment: PaymentWithTenant;
@@ -22,85 +25,69 @@ interface PaymentRowActionButtonsProps {
   onDelete: (id: string, tenantName: string) => void;
 }
 
-export default function PaymentRowActionButtons({
-  payment: p,
-  onEdit,
-  onRecordPayment,
-  onApplyAdvance,
-  onManageCharges,
-  onManageVouchers,
-  onDelete,
-}: PaymentRowActionButtonsProps) {
+/**
+ * Record a payment is the one action done most, so it stays a visible button.
+ * Edit stays one click away; the rarer actions sit in a "More" menu instead of
+ * a row of eight icons.
+ */
+export default function PaymentRowActionButtons(props: PaymentRowActionButtonsProps) {
+  const { payment: p } = props;
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const receipt = `/api/admin/property/payments/${p.id}/receipt`;
+  const more: MenuAction[] = [
+    ...(p.advanceBalance > 0 && p.balance > 0
+      ? [{ label: "Apply advance", icon: Wallet, onClick: () => props.onApplyAdvance(p) }]
+      : []),
+    { label: "One-off charges", icon: ReceiptText, onClick: () => props.onManageCharges(p) },
+    { label: "Vouchers", icon: BadgePercent, onClick: () => props.onManageVouchers(p) },
+    ...(p.receiptNumber
+      ? [
+          { label: `Receipt ${p.receiptNumber}`, icon: Download, href: receipt },
+          { label: "Tenant copy", icon: FileDown, href: `${receipt}?copy=tenant` },
+        ]
+      : []),
+    {
+      label: "Delete payment record",
+      icon: Trash2,
+      danger: true,
+      onClick: () => props.onDelete(p.id, p.tenantName),
+    },
+  ];
+  const edit = () =>
+    props.onEdit({
+      id: p.id,
+      tenantName: p.tenantName,
+      rentDue: String(p.rentDue),
+      notes: p.notes ?? "",
+    });
+
   return (
-    <Box sx={{ display: "flex", gap: 0.5 }}>
-      <Tooltip title="Edit payment">
-        <IconButton
+    <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", justifyContent: "flex-end" }}>
+      {p.balance > 0 && (
+        <Button
           size="small"
-          onClick={() =>
-            onEdit({
-              id: p.id,
-              tenantName: p.tenantName,
-              rentDue: String(p.rentDue),
-              notes: p.notes ?? "",
-            })
-          }
+          variant="outlined"
+          startIcon={<Plus size={14} />}
+          onClick={() => props.onRecordPayment(p)}
         >
+          Record
+        </Button>
+      )}
+      <Tooltip title="Edit payment">
+        <IconButton size="small" onClick={edit} aria-label="Edit payment">
           <Pencil size={15} />
         </IconButton>
       </Tooltip>
-      {p.balance > 0 && (
-        <Tooltip title="Record Payment">
-          <IconButton size="small" onClick={() => onRecordPayment(p)}>
-            <Plus size={15} />
-          </IconButton>
-        </Tooltip>
-      )}
-      <Tooltip title="One-off charges (maintenance, repairs…)">
-        <IconButton size="small" onClick={() => onManageCharges(p)}>
-          <ReceiptText size={15} />
+      <Tooltip title="More">
+        <IconButton
+          size="small"
+          onClick={(e) => setAnchor(e.currentTarget)}
+          aria-label="More actions"
+        >
+          <MoreHorizontal size={16} />
         </IconButton>
       </Tooltip>
-      <Tooltip title="Vouchers (discount / reimbursement)">
-        <IconButton size="small" color="success" onClick={() => onManageVouchers(p)}>
-          <BadgePercent size={15} />
-        </IconButton>
-      </Tooltip>
-      {p.advanceBalance > 0 && p.balance > 0 && (
-        <Tooltip title="Apply Advance">
-          <IconButton size="small" onClick={() => onApplyAdvance(p)}>
-            <Wallet size={15} />
-          </IconButton>
-        </Tooltip>
-      )}
-      {p.receiptNumber && (
-        <Tooltip title={`Download Receipt ${p.receiptNumber}`}>
-          <IconButton
-            size="small"
-            component="a"
-            href={`/api/admin/property/payments/${p.id}/receipt`}
-            target="_blank"
-          >
-            <Download size={15} />
-          </IconButton>
-        </Tooltip>
-      )}
-      {p.receiptNumber && (
-        <Tooltip title="Download Tenant Copy">
-          <IconButton
-            size="small"
-            component="a"
-            href={`/api/admin/property/payments/${p.id}/receipt?copy=tenant`}
-            target="_blank"
-          >
-            <FileDown size={15} />
-          </IconButton>
-        </Tooltip>
-      )}
-      <Tooltip title="Delete payment record">
-        <IconButton size="small" color="error" onClick={() => onDelete(p.id, p.tenantName)}>
-          <Trash2 size={15} />
-        </IconButton>
-      </Tooltip>
+      <PaymentMoreMenu anchor={anchor} actions={more} onClose={() => setAnchor(null)} />
     </Box>
   );
 }

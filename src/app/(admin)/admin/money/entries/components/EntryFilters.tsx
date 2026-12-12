@@ -1,12 +1,10 @@
-import { Box } from "@mui/material";
+import FilterBar from "@/components/admin/FilterBar";
 import SearchableSelect, { type SelectOption } from "@/components/admin/SearchableSelect";
-import type { ExportFormat } from "@/components/admin/ExportMenuButton";
 import type { MoneyRange } from "../../format";
 import type { DirFilter } from "../types";
 import EntryDateRangeFields from "./EntryDateRangeFields";
 import EntryMultiFilters from "./EntryMultiFilters";
 import EntrySearchField from "./EntrySearchField";
-import EntryFilterActions from "./EntryFilterActions";
 import ClearFiltersButton from "./ClearFiltersButton";
 
 interface EntryFiltersProps {
@@ -28,18 +26,11 @@ interface EntryFiltersProps {
   onTypeChange: (next: DirFilter) => void;
   onSearchInputChange: (v: string) => void;
   onClearFilters: () => void;
-  onOpenTransfer: () => void;
-  onOpenAdd: () => void;
-  /** True until reference data and stored defaults have loaded. */
-  actionsDisabled?: boolean;
-  /** Export route URL for the ledger as currently filtered. */
-  exportHrefFor: (format: ExportFormat) => string;
-  exportDisabled?: boolean;
 }
 
 export default function EntryFilters(props: EntryFiltersProps) {
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 2, alignItems: "center", flexWrap: "wrap" }}>
+    <FilterBar>
       <SearchableSelect
         label="Period"
         value={props.activePreset}
@@ -66,13 +57,6 @@ export default function EntryFilters(props: EntryFiltersProps) {
       />
       <EntrySearchField value={props.searchInput} onChange={props.onSearchInputChange} />
       {props.hasActiveFilters && <ClearFiltersButton onClear={props.onClearFilters} />}
-      <EntryFilterActions
-        onOpenTransfer={props.onOpenTransfer}
-        onOpenAdd={props.onOpenAdd}
-        disabled={props.actionsDisabled}
-        exportHrefFor={props.exportHrefFor}
-        exportDisabled={props.exportDisabled}
-      />
-    </Box>
+    </FilterBar>
   );
 }

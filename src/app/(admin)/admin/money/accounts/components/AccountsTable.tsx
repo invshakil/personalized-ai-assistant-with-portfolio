@@ -46,20 +46,16 @@ export default function AccountsTable({
   }
 
   return (
-    <TableContainer component={Card} sx={{ bgcolor: "background.paper" }}>
+    <TableContainer component={Card}>
       <Table size="small" sx={mobileCardTableSx}>
         <TableHead>
           <TableRow>
-            <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 700 }}>
-              Balance
-            </TableCell>
-            <TableCell align="right" sx={{ fontWeight: 700 }}>
-              Available credit
-            </TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-            <TableCell sx={{ fontWeight: 700 }}>Actions</TableCell>
+            <TableCell>Name</TableCell>
+            <TableCell>Type</TableCell>
+            <TableCell align="right">Balance</TableCell>
+            <TableCell align="right">Available credit</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

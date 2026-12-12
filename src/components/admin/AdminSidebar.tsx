@@ -179,7 +179,7 @@ function SidebarContents({ onClose }: { onClose?: () => void }) {
         flexDirection: "column",
         height: "100%",
         width: SIDEBAR_WIDTH,
-        bgcolor: "background.paper",
+        bgcolor: "background.default",
       }}
     >
       {/* Brand — opens public portfolio in a new tab */}
@@ -399,7 +399,7 @@ export default function AdminSidebar({ mobileOpen, onClose }: AdminSidebarProps)
           display: { xs: "block", md: "none" },
           "& .MuiDrawer-paper": {
             width: SIDEBAR_WIDTH,
-            bgcolor: "background.paper",
+            bgcolor: "background.default",
             borderRight: "1px solid",
             borderColor: "divider",
           },

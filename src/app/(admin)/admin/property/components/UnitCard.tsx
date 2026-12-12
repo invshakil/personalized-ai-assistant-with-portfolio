@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Chip, Typography } from "@mui/material";
+import { Box, Card, CardActionArea, Typography } from "@mui/material";
 import EntityLink from "@/components/admin/EntityLink";
 import type { UnitWithTenant } from "@/types";
 import { fmt } from "../types";
@@ -9,66 +9,59 @@ interface UnitCardProps {
   onClick: () => void;
 }
 
+/** One unit: its number and floor, whether it's let, who lives there and the rent. */
 export default function UnitCard({ unit, onClick }: UnitCardProps) {
   return (
     <Card
       sx={{
-        cursor: "pointer",
-        borderLeft: "4px solid",
-        borderColor: unit.isOccupied ? "success.main" : "warning.main",
-        bgcolor: "background.paper",
-        "&:hover": { bgcolor: "action.hover" },
-        transition: "background-color 0.15s",
+        height: "100%",
+        transition: "border-color 0.15s",
+        "&:hover": { borderColor: "primary.main" },
       }}
-      onClick={onClick}
     >
-      <CardContent sx={{ p: "14px !important" }}>
+      <CardActionArea onClick={onClick} sx={{ p: 2, height: "100%", alignItems: "stretch" }}>
         <Box
-          sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}
+          sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}
         >
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-            {unit.unitNumber}
-          </Typography>
+          <Box>
+            <Typography variant="subtitle1" sx={{ lineHeight: 1.2 }}>
+              {unit.unitNumber}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {unit.floor}
+            </Typography>
+          </Box>
           <StatusChip isOccupied={unit.isOccupied} />
         </Box>
-        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
-          {unit.floor}
-        </Typography>
-        <Box sx={{ mt: 1.5 }}>
+        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
           {unit.tenant ? (
-            <>
-              <EntityLink
-                href={`/admin/property/tenants/${unit.tenant.id}`}
-                stopPropagation
-                sx={{ fontWeight: 600 }}
-              >
-                {unit.tenant.name}
-              </EntityLink>
-              <Typography variant="caption" color="text.secondary">
-                {unit.tenant.tenantCode} · {fmt(unit.monthlyRent)}/mo
-              </Typography>
-            </>
+            <EntityLink
+              href={`/admin/property/tenants/${unit.tenant.id}`}
+              stopPropagation
+              sx={{ fontWeight: 600 }}
+            >
+              {unit.tenant.name}
+            </EntityLink>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              {fmt(unit.monthlyRent)}/mo
+              No tenant
             </Typography>
           )}
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            {unit.tenant ? `${unit.tenant.tenantCode} · ` : ""}
+            {fmt(unit.monthlyRent)}/mo
+          </Typography>
           {unit.futureTenant && (
-            <Chip
-              label={`Future: ${unit.futureTenant.name}${unit.futureTenant.scheduledRent ? ` · ${fmt(unit.futureTenant.scheduledRent)}` : ""}`}
-              size="small"
-              sx={{
-                mt: 0.75,
-                fontSize: "0.6rem",
-                height: 18,
-                bgcolor: "warning.main",
-                color: "#fff",
-                maxWidth: "100%",
-              }}
-            />
+            <Typography
+              variant="caption"
+              sx={{ display: "block", mt: 0.75, color: "warning.main", fontWeight: 600 }}
+            >
+              Moving in: {unit.futureTenant.name}
+              {unit.futureTenant.scheduledRent ? ` · ${fmt(unit.futureTenant.scheduledRent)}` : ""}
+            </Typography>
           )}
         </Box>
-      </CardContent>
+      </CardActionArea>
     </Card>
   );
 }

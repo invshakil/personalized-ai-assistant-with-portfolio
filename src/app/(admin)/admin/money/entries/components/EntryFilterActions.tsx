@@ -25,7 +25,7 @@ export default function EntryFilterActions({
   exportDisabled = false,
 }: EntryFilterActionsProps) {
   return (
-    <Box sx={{ ml: "auto", display: "flex", gap: 1 }}>
+    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
       <ExportMenuButton hrefFor={exportHrefFor} disabled={exportDisabled} />
       <Button
         variant="outlined"

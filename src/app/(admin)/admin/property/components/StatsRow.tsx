@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Typography } from "@mui/material";
+import StatStrip from "@/components/admin/StatStrip";
 
 interface StatsRowProps {
   totalUnits: number;
@@ -13,27 +13,24 @@ export default function StatsRow({
   vacantCount,
   activeTenantsCount,
 }: StatsRowProps) {
-  const stats = [
-    { label: "Total Units", value: totalUnits, color: "text.primary" },
-    { label: "Occupied", value: occupiedCount, color: "success.main" },
-    { label: "Vacant", value: vacantCount, color: "warning.main" },
-    { label: "Active Tenants", value: activeTenantsCount, color: "primary.main" },
-  ];
-
+  const occupancy = totalUnits > 0 ? Math.round((occupiedCount / totalUnits) * 100) : null;
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-      {stats.map((s) => (
-        <Card key={s.label} sx={{ minWidth: 120, flex: "1 1 120px", bgcolor: "background.paper" }}>
-          <CardContent sx={{ py: "12px !important", px: 2 }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: s.color }}>
-              {s.value}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {s.label}
-            </Typography>
-          </CardContent>
-        </Card>
-      ))}
-    </Box>
+    <StatStrip
+      items={[
+        { label: "Total units", value: String(totalUnits) },
+        {
+          label: "Occupied",
+          value: String(occupiedCount),
+          tone: "positive",
+          hint: occupancy != null ? `${occupancy}% let` : undefined,
+        },
+        {
+          label: "Vacant",
+          value: String(vacantCount),
+          tone: vacantCount > 0 ? "warning" : "neutral",
+        },
+        { label: "Active tenants", value: String(activeTenantsCount) },
+      ]}
+    />
   );
 }

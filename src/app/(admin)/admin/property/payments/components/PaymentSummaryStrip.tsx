@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Typography } from "@mui/material";
+import StatStrip from "@/components/admin/StatStrip";
 import { fmt } from "../types";
 
 interface PaymentSummaryStripProps {
@@ -18,32 +18,35 @@ export default function PaymentSummaryStrip({
 }: PaymentSummaryStripProps) {
   // Collected + Advance Applied + Outstanding == Expected, so the row reads as
   // one sum: what was billed, and how each taka of it was (or wasn't) covered.
-  const stats = [
-    { label: "Expected", value: fmt(totalExpected), color: "text.primary" },
-    { label: "Collected", value: fmt(totalCollected), color: "success.main" },
-    { label: "Advance Applied", value: fmt(totalAdvanceApplied), color: "info.main" },
-    { label: "Outstanding", value: fmt(totalOutstanding), color: "error.main" },
-    {
-      label: "Unpaid Tenants",
-      value: String(overdueCount),
-      color: overdueCount > 0 ? "warning.main" : "text.secondary",
-    },
-  ];
-
+  const covered =
+    totalExpected > 0
+      ? Math.round(((totalCollected + totalAdvanceApplied) / totalExpected) * 100)
+      : null;
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-      {stats.map((s) => (
-        <Card key={s.label} sx={{ minWidth: 130, flex: "1 1 130px", bgcolor: "background.paper" }}>
-          <CardContent sx={{ py: "10px !important", px: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: s.color }}>
-              {s.value}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {s.label}
-            </Typography>
-          </CardContent>
-        </Card>
-      ))}
-    </Box>
+    <StatStrip
+      items={[
+        {
+          label: "Expected",
+          value: fmt(totalExpected),
+          hint: covered != null ? `${covered}% covered` : undefined,
+        },
+        { label: "Collected", value: fmt(totalCollected), tone: "positive" },
+        {
+          label: "Advance applied",
+          value: fmt(totalAdvanceApplied),
+          tone: totalAdvanceApplied > 0 ? "info" : "neutral",
+        },
+        {
+          label: "Outstanding",
+          value: fmt(totalOutstanding),
+          tone: totalOutstanding > 0 ? "negative" : "neutral",
+        },
+        {
+          label: "Unpaid tenants",
+          value: String(overdueCount),
+          tone: overdueCount > 0 ? "warning" : "neutral",
+        },
+      ]}
+    />
   );
 }

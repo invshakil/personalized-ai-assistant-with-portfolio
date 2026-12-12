@@ -1,53 +1,31 @@
-import { Box, Card, Typography, Button } from "@mui/material";
-import { ArrowLeftRight, Plus } from "lucide-react";
+import StatStrip, { type StatItem } from "@/components/admin/StatStrip";
 import { fmtCurrencyExact } from "../../format";
 
 interface Props {
   cashRows: [string, number][];
   cardDebtRows: [string, number][];
-  onAdd: () => void;
-  onTransfer: () => void;
+  activeCount: number;
 }
 
-export default function AccountsSummary({ cashRows, cardDebtRows, onAdd, onTransfer }: Props) {
+/** Cash held and card debt per currency, and how many accounts are in use. */
+export default function AccountsSummary({ cashRows, cardDebtRows, activeCount }: Props) {
+  const several = cashRows.length > 1;
+  const cash: StatItem[] =
+    cashRows.length === 0
+      ? [{ label: "Cash position", value: fmtCurrencyExact(0, "BDT") }]
+      : cashRows.map(([cur, total]) => ({
+          label: several ? `Cash position · ${cur}` : "Cash position",
+          value: fmtCurrencyExact(total, cur),
+          tone: total < 0 ? "negative" : "neutral",
+        }));
+  const debt: StatItem[] = cardDebtRows.map(([cur, total]) => ({
+    label: cardDebtRows.length > 1 ? `Card debt · ${cur}` : "Card debt",
+    value: fmtCurrencyExact(total, cur),
+    tone: "negative",
+  }));
   return (
-    <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-      <Card sx={{ bgcolor: "background.paper", px: 3, py: 1.5, minWidth: 150 }}>
-        <Typography variant="caption" color="text.secondary">
-          Cash position
-        </Typography>
-        {cashRows.length === 0 ? (
-          <Typography variant="h6" sx={{ fontWeight: 700, color: "success.main" }}>
-            {fmtCurrencyExact(0, "BDT")}
-          </Typography>
-        ) : (
-          cashRows.map(([cur, total]) => (
-            <Typography key={cur} variant="h6" sx={{ fontWeight: 700, color: "success.main" }}>
-              {fmtCurrencyExact(total, cur)}
-            </Typography>
-          ))
-        )}
-      </Card>
-      {cardDebtRows.length > 0 && (
-        <Card sx={{ bgcolor: "background.paper", px: 3, py: 1.5, minWidth: 150 }}>
-          <Typography variant="caption" color="text.secondary">
-            Credit-card debt
-          </Typography>
-          {cardDebtRows.map(([cur, total]) => (
-            <Typography key={cur} variant="h6" sx={{ fontWeight: 700, color: "error.main" }}>
-              {fmtCurrencyExact(total, cur)}
-            </Typography>
-          ))}
-        </Card>
-      )}
-      <Box sx={{ ml: "auto", alignSelf: "center", display: "flex", gap: 1 }}>
-        <Button variant="outlined" startIcon={<ArrowLeftRight size={16} />} onClick={onTransfer}>
-          Transfer
-        </Button>
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={onAdd}>
-          Add Account
-        </Button>
-      </Box>
-    </Box>
+    <StatStrip
+      items={[...cash, ...debt, { label: "Accounts in use", value: String(activeCount) }]}
+    />
   );
 }

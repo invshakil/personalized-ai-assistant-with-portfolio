@@ -16,6 +16,7 @@ import { useEntryDrawer } from "./hooks/useEntryDrawer";
 import { useTransferDrawer } from "../hooks/useTransferDrawer";
 import { useEntryActions } from "./hooks/useEntryActions";
 import type { DirFilter } from "./types";
+import EntryFilterActions from "./components/EntryFilterActions";
 import EntryFilters from "./components/EntryFilters";
 import EntrySummary from "./components/EntrySummary";
 import EntryTable from "./components/EntryTable";
@@ -87,7 +88,19 @@ export default function EntriesPage() {
 
   return (
     <Box>
-      <PageHeader title="Ledger" subtitle="Every income, expense and transfer" />
+      <PageHeader
+        title="Ledger"
+        subtitle="Every income, expense and transfer"
+        actions={
+          <EntryFilterActions
+            onOpenTransfer={transferDrawer.openTransfer}
+            onOpenAdd={entryDrawer.openAdd}
+            disabled={!formsReady}
+            exportHrefFor={exportHrefFor}
+            exportDisabled={data.loading || data.entries.length === 0}
+          />
+        }
+      />
 
       <EntryFilters
         activePreset={filters.activePreset}
@@ -108,11 +121,6 @@ export default function EntriesPage() {
         onTypeChange={handleTypeChange}
         onSearchInputChange={filters.setSearchInput}
         onClearFilters={filters.clearFilters}
-        onOpenTransfer={transferDrawer.openTransfer}
-        onOpenAdd={entryDrawer.openAdd}
-        actionsDisabled={!formsReady}
-        exportHrefFor={exportHrefFor}
-        exportDisabled={data.loading || data.entries.length === 0}
       />
 
       {!data.loading && (

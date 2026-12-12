@@ -4,6 +4,15 @@ export function fmt(n: number) {
   return `৳${n.toLocaleString()}`;
 }
 
+/** "05 Mar 2026": the one date style for property lists. */
+export function fmtDay(iso: string | Date) {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 // Given a YYYY-MM-DD string, return the calendar day before it (also YYYY-MM-DD).
 // Parse and step in UTC so the result is timezone-independent (a local parse +
 // toISOString() can shift the date by a day in non-UTC zones).
