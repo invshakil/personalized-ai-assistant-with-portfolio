@@ -5,6 +5,7 @@ import MetricLine from "@/components/admin/dashboard/MetricLine";
 import ProgressMeter from "@/components/admin/dashboard/ProgressMeter";
 import { signTone } from "@/components/admin/dashboard/tone";
 import type { MonthlyBrief } from "@/types";
+import { monthName } from "@/lib/monthlyBriefModel";
 import { fmt } from "../../../finance/format";
 
 interface PropertyBriefCardProps {
@@ -39,7 +40,8 @@ export default function PropertyBriefCard({ data, collectionRate }: PropertyBrie
         <MetricLine label="Expenses" value={fmt(p.current.expenses)} />
         <MetricLine label="Net" value={fmt(p.current.net)} tone={signTone(p.current.net)} total />
         <MetricLine
-          label={`Unpaid on bills to ${data.monthLabel.split(" ")[0]} (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
+          label={`Unpaid on bills up to ${monthName(data.monthLabel)} (${p.tenantsOwing} ${p.tenantsOwing === 1 ? "tenant" : "tenants"})`}
+          wrapLabel
           value={fmt(p.owed)}
           tone={p.owed > 0 ? "warning" : "neutral"}
         />
