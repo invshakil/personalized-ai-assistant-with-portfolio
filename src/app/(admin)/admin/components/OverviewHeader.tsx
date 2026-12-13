@@ -5,7 +5,7 @@ import { FileBarChart, Sparkles, Wallet } from "lucide-react";
 const ACTIONS = [
   { href: "/admin/ai-assistant", label: "AI Assistant", icon: Sparkles, primary: true },
   { href: "/admin/money", label: "Money Manager", icon: Wallet, primary: false },
-  { href: "/admin/reports/financial", label: "Reports", icon: FileBarChart, primary: false },
+  { href: "/admin/reports/monthly", label: "Monthly brief", icon: FileBarChart, primary: false },
 ];
 
 interface OverviewHeaderProps {

@@ -124,3 +124,72 @@ export interface LogPage {
   /** Distinct sources present in the log, for the filter dropdown. */
   sources: string[];
 }
+
+// ── Monthly brief (/admin/reports/monthly) ──
+export interface BriefBusinessMonth {
+  income: number; // realized BDT
+  costs: number; // salaries + expenses
+  net: number;
+}
+
+export interface BriefPropertyMonth {
+  collected: number; // cash that came in, as the property report's "Rent collected"
+  advance: number; // rent covered from tenants' advances
+  expenses: number;
+  net: number; // collected + advance − expenses
+}
+
+export interface BriefMoneyMonth {
+  income: number;
+  expense: number;
+  savings: number;
+  savingsRate: number; // savings / income, 0 when no income
+}
+
+export interface BriefCategory {
+  categoryId: string;
+  name: string;
+  total: number; // this month, BDT
+  previous: number; // the month before, BDT
+}
+
+/**
+ * Three figures for one month: the month itself, the one before, a year before.
+ * A month with nothing recorded is null, so it is never compared as a zero.
+ */
+export interface BriefCompare<T> {
+  current: T;
+  previous: T | null;
+  lastYear: T | null;
+}
+
+export interface BriefTrendPoint {
+  period: string; // "2026-11"
+  business: number;
+  property: number;
+  savings: number;
+}
+
+export interface MonthlyBrief {
+  month: string; // "2026-11"
+  monthLabel: string; // "November 2026"
+  previousLabel: string; // "October 2026"
+  lastYearLabel: string; // "November 2025"
+  isCurrentMonth: boolean;
+  business: BriefCompare<BriefBusinessMonth> & {
+    topClient: { name: string; income: number } | null;
+  };
+  property: BriefCompare<BriefPropertyMonth> & {
+    expected: number; // rent billed this month, including carried arrears
+    owed: number; // unpaid on each tenant's latest bill up to this month
+    tenantsOwing: number;
+    occupiedUnits: number;
+    totalUnits: number;
+  };
+  money: BriefCompare<BriefMoneyMonth> & {
+    categories: BriefCategory[]; // largest this month first
+    biggestChange: BriefCategory | null; // largest rise or fall from the month before
+  };
+  balances: { cash: number; cardDebt: number; asOf: string };
+  trend: BriefTrendPoint[]; // six months, oldest first, ending with this month
+}

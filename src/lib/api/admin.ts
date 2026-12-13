@@ -5,6 +5,7 @@ import type {
   FormDefaultInput,
   AdminThemeSettings,
   AdminOverview,
+  MonthlyBrief,
   AdminBackupState,
   AdminBackupRecord,
   BackupFrequency,
@@ -14,6 +15,8 @@ import type {
 export const adminApi = {
   // Cross-domain dashboard snapshot (finance + property).
   getOverview: () => apiGet<AdminOverview>("/overview"),
+  // One month across business, property and personal money ("2026-11").
+  getMonthlyBrief: (month: string) => apiGet<MonthlyBrief>("/monthly-brief", { params: { month } }),
   // Update display name OR change password (handler branches on payload).
   updateAccount: (body: unknown) => apiPut("/account", body),
   // Update the portfolio SiteSettings singleton.

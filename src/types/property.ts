@@ -306,6 +306,8 @@ export interface PropertyDashboardStats {
 export interface YearlyDataPoint {
   month: number;
   label: string;
+  /** How many rent bills the month has, paid or not. */
+  bills: number;
   /** Cash received in the month (excludes advance draw-down). */
   collected: number;
   advanceApplied: number;

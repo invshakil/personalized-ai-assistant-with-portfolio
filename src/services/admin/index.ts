@@ -7,3 +7,4 @@ export * from "./overview";
 export * from "./backup";
 export * from "./formDefaults";
 export * from "./logs";
+export * from "./monthlyBrief";
