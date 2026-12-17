@@ -90,6 +90,25 @@ export interface MoneyEntryRow {
   feeForEntryId: string | null; // set on a fee entry: the TRANSFER/DEBIT/CREDIT it was charged for
 }
 
+/** Income, expense and net for one currency (transfers excluded): you can't add $ to ৳. */
+export interface EntryCurrencyTotal {
+  currency: string;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+/** One page of the Ledger, with totals over every matching entry, not just this page. */
+export interface EntryPage {
+  rows: MoneyEntryRow[];
+  /** How many entries match the filters, across all pages. */
+  total: number;
+  /** The page served (1-based), clamped to the last page. */
+  page: number;
+  pageSize: number;
+  totalsByCurrency: EntryCurrencyTotal[];
+}
+
 // ─── People you pay (beneficiaries + obligations) ──────────────────────────────
 
 export interface ObligationRow {

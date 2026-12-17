@@ -1,12 +1,22 @@
 import { auth } from "@/lib/auth";
 import { NextRequest } from "next/server";
-import { getEntries, createEntry, parseEntryQuery } from "@/services/money";
+import {
+  getEntries,
+  getEntriesPage,
+  createEntry,
+  parseEntryQuery,
+  parseEntryPage,
+} from "@/services/money";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const data = await getEntries(parseEntryQuery(new URL(req.url).searchParams));
+  const sp = new URL(req.url).searchParams;
+  const opts = parseEntryQuery(sp);
+  const page = parseEntryPage(sp);
+  // With ?page the Ledger gets one page plus totals; without it, the whole list.
+  const data = page ? await getEntriesPage(opts, page) : await getEntries(opts);
   return Response.json({ data });
 }
 

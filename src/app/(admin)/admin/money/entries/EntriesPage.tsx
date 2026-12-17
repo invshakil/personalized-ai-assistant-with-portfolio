@@ -20,6 +20,7 @@ import EntryHeaderActions from "./components/EntryHeaderActions";
 import EntryFilters from "./components/EntryFilters";
 import EntrySummary from "./components/EntrySummary";
 import EntryTable from "./components/EntryTable";
+import EntryPagination from "./components/EntryPagination";
 import EntryDrawer from "./components/EntryDrawer";
 import TransferDrawer from "../components/TransferDrawer";
 
@@ -57,6 +58,10 @@ export default function EntriesPage() {
   const handleTypeChange = (next: DirFilter) => filters.onTypeChange(next, data.categories);
   const handleCategoryClick = (categoryId: string) => filters.setParams({ category: categoryId });
   const handleAccountClick = (accountId: string) => filters.setParams({ account: accountId });
+  const handlePageChange = (page: number) => {
+    filters.setParams({ page: page === 1 ? undefined : String(page) });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Export downloads exactly what the table shows — same filters, same sort.
   const exportHrefFor = (format: ExportFormat) =>
@@ -97,7 +102,7 @@ export default function EntriesPage() {
             onOpenAdd={entryDrawer.openAdd}
             disabled={!formsReady}
             exportHrefFor={exportHrefFor}
-            exportDisabled={data.loading || data.entries.length === 0}
+            exportDisabled={data.loading || data.total === 0}
           />
         }
       />
@@ -124,7 +129,7 @@ export default function EntriesPage() {
       />
 
       {!data.loading && (
-        <EntrySummary entriesCount={data.entries.length} totalsByCurrency={data.totalsByCurrency} />
+        <EntrySummary entriesCount={data.total} totalsByCurrency={data.totalsByCurrency} />
       )}
 
       {data.loading ? (
@@ -145,6 +150,15 @@ export default function EntriesPage() {
           onTypeClick={handleTypeChange}
           onCategoryClick={handleCategoryClick}
           onAccountClick={handleAccountClick}
+        />
+      )}
+
+      {!data.loading && (
+        <EntryPagination
+          page={data.page}
+          pageSize={data.pageSize}
+          total={data.total}
+          onPageChange={handlePageChange}
         />
       )}
 
