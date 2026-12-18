@@ -242,6 +242,7 @@ All amounts BDT-canonical; foreign account balances are also returned converted 
 | `get_account_balances`           | `listAccountsWithBalances()`          | —                                                                                                                   | Every account's balance (native `currency` + `balanceBdt`), plus `cashPositionBdt` / `cardDebtBdt`                             |
 | `get_people_balances`            | `getPeopleBalances()`                 | —                                                                                                                   | Total you owe / are owed + per-person outstanding & lifetime paid                                                              |
 | `list_money_entries`             | `getEntries(opts)`                    | range + `direction?`, `categoryNames[]?`, `groupNames[]?`, `accountNames[]?`, `q?`, `sortBy?`, `sortDir?`, `limit?` | Personal ledger rows (income/expense/transfer), name-resolved category/account filters                                         |
+| `get_money_category_breakdown`   | `getCategoryBreakdown(opts)`          | range + `direction?`, `categoryNames[]?`, `groupNames[]?`, `accountNames[]?`, `q?`                                  | Ledger totals per category, sectioned by group with subtotals; transfers left out                                              |
 
 ### Trip Expense Manager — `@/services/trips` (tagged `domain: "money"`, so `/money` scope)
 

@@ -15,12 +15,15 @@ import { useEntryData } from "./hooks/useEntryData";
 import { useEntryDrawer } from "./hooks/useEntryDrawer";
 import { useTransferDrawer } from "../hooks/useTransferDrawer";
 import { useEntryActions } from "./hooks/useEntryActions";
-import type { DirFilter } from "./types";
+import { useCategoryBreakdown } from "./hooks/useCategoryBreakdown";
+import type { DirFilter, LedgerView } from "./types";
 import EntryHeaderActions from "./components/EntryHeaderActions";
 import EntryFilters from "./components/EntryFilters";
 import EntrySummary from "./components/EntrySummary";
 import EntryTable from "./components/EntryTable";
 import EntryPagination from "./components/EntryPagination";
+import EntryViewToggle from "./components/EntryViewToggle";
+import CategoryBreakdownView from "./components/CategoryBreakdownView";
 import EntryDrawer from "./components/EntryDrawer";
 import TransferDrawer from "../components/TransferDrawer";
 
@@ -28,9 +31,12 @@ export default function EntriesPage() {
   const searchParams = useSearchParams();
   const filters = useEntryFilters();
   const data = useEntryData(filters);
+  const byCategory = filters.view === "categories";
+  const breakdown = useCategoryBreakdown(data.activeFilters, byCategory);
   const confirm = useConfirmDialog();
 
   const reloadAll = async () => {
+    breakdown.reload();
     await Promise.all([data.reload(), data.reloadRefData()]);
   };
 
@@ -61,6 +67,11 @@ export default function EntriesPage() {
   const handleCategoryClick = (categoryId: string) =>
     filters.setParams({ category: categoryId, group: undefined });
   const handleAccountClick = (accountId: string) => filters.setParams({ account: accountId });
+  const handleViewChange = (next: LedgerView) =>
+    filters.setParams({ view: next === "categories" ? next : undefined });
+  // From a category's row in the report to its entries in the history.
+  const handleOpenCategory = (categoryId: string) =>
+    filters.setParams({ view: undefined, category: categoryId, group: undefined });
   const handlePageChange = (page: number) => {
     filters.setParams({ page: page === 1 ? undefined : String(page) });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -137,11 +148,20 @@ export default function EntriesPage() {
         onClearFilters={filters.clearFilters}
       />
 
+      <EntryViewToggle view={filters.view} onChange={handleViewChange} />
+
       {!data.firstLoad && (
         <EntrySummary entriesCount={data.total} totalsByCurrency={data.totalsByCurrency} />
       )}
 
-      {data.firstLoad ? (
+      {byCategory ? (
+        <CategoryBreakdownView
+          data={breakdown.data}
+          loading={breakdown.loading}
+          error={breakdown.error}
+          onOpenCategory={handleOpenCategory}
+        />
+      ) : data.firstLoad ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
           <CircularProgress />
         </Box>
@@ -163,7 +183,7 @@ export default function EntriesPage() {
         />
       )}
 
-      {!data.firstLoad && (
+      {!byCategory && !data.firstLoad && (
         <EntryPagination
           page={data.page}
           pageSize={data.pageSize}

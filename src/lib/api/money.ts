@@ -10,6 +10,7 @@ import type {
   MoneyCategoryKind,
   MoneyEntryRow,
   EntryPage,
+  CategoryBreakdown,
   MoneyEntryDirection,
   MoneyEntryMethod,
   BeneficiaryRow,
@@ -273,6 +274,9 @@ export const moneyApi = {
   /** One page of the ledger, with the count and totals over every matching entry. */
   listEntriesPage: (filters: EntryFilters, page: number, pageSize: number) =>
     apiGet<EntryPage>(`/money/entries${qs({ ...filters, page, pageSize })}`),
+  /** The filtered ledger summed per category, in sections per picked group. */
+  entriesByCategory: (filters: EntryFilters) =>
+    apiGet<CategoryBreakdown>(`/money/entries/by-category${qs({ ...filters })}`),
   /** Download URL for the filtered ledger as CSV or PDF (open with window.open). */
   entriesExportUrl: (filters: EntryFilters, format: "csv" | "pdf") =>
     downloadUrl("/money/entries/export", { ...filters, format }),

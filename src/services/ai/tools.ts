@@ -49,6 +49,7 @@ import {
   getEntries as getMoneyEntries,
   getCategories as getMoneyCategories,
   getCategoryGroups,
+  getCategoryBreakdown,
   listAccountsWithBalances,
 } from "@/services/money";
 import {
@@ -552,6 +553,39 @@ const moneyReadTools: AiToolDef[] = [
       limit: { type: "integer", description: "Max entries to return (optional)" },
     }),
   },
+  {
+    name: "get_money_category_breakdown",
+    description:
+      "Personal ledger totals per category over a date range: amount, entry count, first and last date, and share. " +
+      "Takes the same filters as list_money_entries (direction, categoryNames, groupNames, accountNames, q). " +
+      "With groupNames, categories are grouped under each group with a subtotal; a category in two groups shows under both, " +
+      "so use the overall totalsByCurrency, not the section subtotals added up. Transfers are left out. " +
+      "Use for 'how much did the renovation cost, by category'.",
+    parameters: obj({
+      ...RANGE,
+      direction: {
+        type: "string",
+        enum: ["CREDIT", "DEBIT"],
+        description: "Only income (CREDIT) or only expense (DEBIT) (optional)",
+      },
+      categoryNames: {
+        type: "array",
+        items: { type: "string" },
+        description: "Filter by one or more category names, case-insensitive (optional)",
+      },
+      groupNames: {
+        type: "array",
+        items: { type: "string" },
+        description: "One or more category group names, case-insensitive (optional)",
+      },
+      accountNames: {
+        type: "array",
+        items: { type: "string" },
+        description: "Filter by one or more account names, case-insensitive (optional)",
+      },
+      q: { type: "string", description: "Case-insensitive search over the description (optional)" },
+    }),
+  },
 ];
 
 const solarReadTools: AiToolDef[] = [
@@ -772,6 +806,29 @@ async function moneyAccountId(name: string): Promise<string> {
   return found.id;
 }
 
+/**
+ * The Ledger filters a money tool was given, with names resolved to ids: the
+ * same filters for the entry list and the by-category breakdown.
+ */
+async function moneyEntryFilters(i: ToolInput) {
+  const categoryNames = arr(i.categoryNames) ?? [];
+  const accountNames = arr(i.accountNames) ?? [];
+  const groupNames = arr(i.groupNames) ?? [];
+  const [categoryIds, accountIds, groupIds] = await Promise.all([
+    Promise.all(categoryNames.map((n) => moneyCategoryId(n))),
+    Promise.all(accountNames.map((n) => moneyAccountId(n))),
+    moneyCategoryGroupIds(groupNames),
+  ]);
+  return {
+    ...range(i),
+    direction: str(i.direction) as "CREDIT" | "DEBIT" | "TRANSFER" | undefined,
+    categoryIds: categoryIds.filter(Boolean),
+    accountIds: accountIds.filter(Boolean),
+    groupIds,
+    q: str(i.q),
+  };
+}
+
 /** A model-supplied remittance filter, or undefined when absent/unknown. */
 const remittanceOf = (v: unknown): "REM" | "NON_REM" | undefined =>
   v === "REM" || v === "NON_REM" ? v : undefined;
@@ -895,27 +952,14 @@ const handlers: Record<string, (input: ToolInput) => Promise<unknown>> = {
   get_personal_expense_breakdown: (i) => getMoneyExpenseBreakdown(range(i)),
   get_account_balances: () => getAccountBalances(),
   get_people_balances: () => getBeneficiaryBalances(),
-  list_money_entries: async (i) => {
-    const categoryNames = arr(i.categoryNames) ?? [];
-    const accountNames = arr(i.accountNames) ?? [];
-    const groupNames = arr(i.groupNames) ?? [];
-    const [categoryIds, accountIds, groupIds] = await Promise.all([
-      Promise.all(categoryNames.map((n) => moneyCategoryId(n))),
-      Promise.all(accountNames.map((n) => moneyAccountId(n))),
-      moneyCategoryGroupIds(groupNames),
-    ]);
-    return getMoneyEntries({
-      ...range(i),
-      direction: str(i.direction) as "CREDIT" | "DEBIT" | "TRANSFER" | undefined,
-      categoryIds: categoryIds.filter(Boolean) as string[],
-      accountIds: accountIds.filter(Boolean) as string[],
-      groupIds,
-      q: str(i.q),
+  list_money_entries: async (i) =>
+    getMoneyEntries({
+      ...(await moneyEntryFilters(i)),
       sortBy: str(i.sortBy) as "date" | "amount" | "category" | undefined,
       sortDir: str(i.sortDir) as "asc" | "desc" | undefined,
       limit: num(i.limit),
-    });
-  },
+    }),
+  get_money_category_breakdown: async (i) => getCategoryBreakdown(await moneyEntryFilters(i)),
   // Solar (read-only telemetry)
   get_solar_overview: () => getSolarOverview(),
   get_solar_report: (i) => getSolarReport({ from: str(i.from), to: str(i.to) }),

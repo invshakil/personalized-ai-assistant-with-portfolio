@@ -45,7 +45,6 @@ Every planned module except Renovation is built and deployed. The site runs on t
 - **Renovation Tracker** (`/admin/renovation`). The page is a `StubPage`. There is no `src/services/renovation/` and no API. The `RenovationItem` model exists in the schema and nothing reads or writes it. The plan was line items imported from the owner's construction spreadsheet, with totals by category, following the Financial Tracker pattern.
 - **OpenAI and Gemini adapters.** Both providers are seeded as inactive placeholders. Only `src/services/ai/adapters/anthropic.ts` exists.
 - **RAG and embeddings.** The next AI engineering lesson; not started. Lessons on tokens and cost, stateless calls, temperature, tool use and streaming are done. See [AI_ENGINEERING_LEARNING_PROGRESS.md](AI_ENGINEERING_LEARNING_PROGRESS.md).
-- **A by-category Ledger view.** Planned on 18 Dec 2026 as the last of four PRs, after Ledger paging, pinned accounts and category groups: see [the decision](decisions/2026-12-18-ledger-reports-come-in-four-prs.md).
 - **Embedded AI beyond CSV categorisation.** The remaining phases are in [AI_FEATURE_INTEGRATION_PLAN.md](AI_FEATURE_INTEGRATION_PLAN.md).
 
 ## Open items and tech debt

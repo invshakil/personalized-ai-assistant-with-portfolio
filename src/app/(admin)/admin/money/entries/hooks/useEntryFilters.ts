@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import type { MoneyCategoryRow } from "@/types";
 import { MONEY_RANGE_PERIOD, type MoneyRange } from "../../format";
-import { PERIOD_TO_RANGE, type DirFilter, type SortBy, type SortDir } from "../types";
+import {
+  PERIOD_TO_RANGE,
+  type DirFilter,
+  type LedgerView,
+  type SortBy,
+  type SortDir,
+} from "../types";
 
 /**
  * Filter + sort state lives entirely in the URL (deep-linkable, restored on reload).
@@ -31,6 +37,7 @@ export function useEntryFilters() {
   const q = searchParams.get("q") ?? "";
   const sortBy = (searchParams.get("sort") as SortBy | null) ?? "date";
   const sortDir = (searchParams.get("order") as SortDir | null) ?? "desc";
+  const view: LedgerView = searchParams.get("view") === "categories" ? "categories" : "history";
   const pageParam = Number(searchParams.get("page"));
   const page = Number.isFinite(pageParam) && pageParam >= 1 ? Math.trunc(pageParam) : 1;
 
@@ -129,6 +136,7 @@ export function useEntryFilters() {
     sortBy,
     sortDir,
     page,
+    view,
     hasCustomRange,
     activePreset,
     hasActiveFilters,

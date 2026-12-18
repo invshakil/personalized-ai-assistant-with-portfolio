@@ -29,6 +29,9 @@ export type DirFilter = "ALL" | "CREDIT" | "DEBIT" | "TRANSFER";
 export type SortBy = "date" | "amount" | "category";
 export type SortDir = "asc" | "desc";
 
+/** The Ledger's two views: every entry, or the entries summed per category. */
+export type LedgerView = "history" | "categories";
+
 /** Ledger rows per page. The server caps any page at 500. */
 export const PAGE_SIZE = 100;
 
