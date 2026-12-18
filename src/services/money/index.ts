@@ -13,4 +13,5 @@ export * from "./reports";
 export * from "./import";
 export * from "./categorize";
 export * from "./entryQuery";
+export * from "./entryBreakdown";
 export * from "./ledgerExport";

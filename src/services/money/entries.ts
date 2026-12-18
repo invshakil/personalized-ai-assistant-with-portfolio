@@ -137,7 +137,7 @@ function entryOrderBy(
 }
 
 /** The Prisma filter for a set of Ledger options. Shared by the list, the page and the totals. */
-function entryWhere(opts: GetEntriesOpts): Prisma.MoneyEntryWhereInput {
+export function entryWhere(opts: GetEntriesOpts): Prisma.MoneyEntryWhereInput {
   const range = resolveRange(opts, "all");
   // Two OR clauses (categories/groups, and from/into accounts) must both hold.
   const and: Prisma.MoneyEntryWhereInput[] = [];

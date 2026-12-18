@@ -117,6 +117,37 @@ export interface EntryPage {
   totalsByCurrency: EntryCurrencyTotal[];
 }
 
+/** One category's totals in one currency, for the Ledger's "By category" view. */
+export interface CategoryBreakdownRow {
+  categoryId: string;
+  name: string;
+  kind: MoneyCategoryKind;
+  currency: string;
+  income: number;
+  expense: number;
+  /** Entries counted. */
+  count: number;
+  firstDate: string | null; // ISO
+  lastDate: string | null; // ISO
+  /** Share of its section's total for the same kind and currency, 0–1. */
+  share: number;
+}
+
+/** A picked group (or "All categories" / "Other categories") with its subtotal. */
+export interface CategoryBreakdownSection {
+  groupId: string | null;
+  name: string;
+  rows: CategoryBreakdownRow[];
+  totalsByCurrency: EntryCurrencyTotal[];
+}
+
+export interface CategoryBreakdown {
+  sections: CategoryBreakdownSection[];
+  /** Over every matching entry once, even when a category shows in two sections. */
+  totalsByCurrency: EntryCurrencyTotal[];
+  entryCount: number;
+}
+
 // ─── People you pay (beneficiaries + obligations) ──────────────────────────────
 
 export interface ObligationRow {
