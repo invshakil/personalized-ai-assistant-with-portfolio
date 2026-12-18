@@ -48,6 +48,7 @@ import {
   getBeneficiaryBalances,
   getEntries as getMoneyEntries,
   getCategories as getMoneyCategories,
+  getCategoryGroups,
   listAccountsWithBalances,
 } from "@/services/money";
 import {
@@ -511,7 +512,8 @@ const moneyReadTools: AiToolDef[] = [
     description:
       "List personal ledger entries (income, expense, transfer) over a date range. " +
       "Optionally filter by direction (CREDIT=income / DEBIT=expense / TRANSFER), by one or more categoryNames " +
-      "(e.g. ['Groceries']), by one or more accountNames (e.g. ['Cash', 'bKash'] — matches entries from or into those accounts), " +
+      "(e.g. ['Groceries']), by one or more groupNames (category groups, e.g. ['Renovation']: every category in the group), " +
+      "by one or more accountNames (e.g. ['Cash', 'bKash'] — matches entries from or into those accounts), " +
       "and search descriptions with q. Sort with sortBy (date/amount/category) + sortDir (asc/desc), and limit the count.",
     parameters: obj({
       ...RANGE,
@@ -524,6 +526,12 @@ const moneyReadTools: AiToolDef[] = [
         type: "array",
         items: { type: "string" },
         description: "Filter by one or more category names, case-insensitive (optional)",
+      },
+      groupNames: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Filter by one or more category group names, case-insensitive; adds to categoryNames (optional)",
       },
       accountNames: {
         type: "array",
@@ -741,6 +749,15 @@ async function moneyCategoryId(name: string): Promise<string> {
     );
   return found.id;
 }
+async function moneyCategoryGroupId(name: string): Promise<string> {
+  const groups = await getCategoryGroups();
+  const found = groups.find((g) => g.name.toLowerCase() === name.toLowerCase());
+  if (!found)
+    throw new Error(
+      `No category group named "${name}". Available: ${groups.map((g) => g.name).join(", ") || "none"}`
+    );
+  return found.id;
+}
 async function moneyAccountId(name: string): Promise<string> {
   const accts = await listAccountsWithBalances();
   const found = accts.find((a) => a.name.toLowerCase() === name.toLowerCase());
@@ -877,15 +894,18 @@ const handlers: Record<string, (input: ToolInput) => Promise<unknown>> = {
   list_money_entries: async (i) => {
     const categoryNames = arr(i.categoryNames) ?? [];
     const accountNames = arr(i.accountNames) ?? [];
-    const [categoryIds, accountIds] = await Promise.all([
+    const groupNames = arr(i.groupNames) ?? [];
+    const [categoryIds, accountIds, groupIds] = await Promise.all([
       Promise.all(categoryNames.map((n) => moneyCategoryId(n))),
       Promise.all(accountNames.map((n) => moneyAccountId(n))),
+      Promise.all(groupNames.map((n) => moneyCategoryGroupId(n))),
     ]);
     return getMoneyEntries({
       ...range(i),
       direction: str(i.direction) as "CREDIT" | "DEBIT" | "TRANSFER" | undefined,
       categoryIds: categoryIds.filter(Boolean) as string[],
       accountIds: accountIds.filter(Boolean) as string[],
+      groupIds,
       q: str(i.q),
       sortBy: str(i.sortBy) as "date" | "amount" | "category" | undefined,
       sortDir: str(i.sortDir) as "asc" | "desc" | undefined,

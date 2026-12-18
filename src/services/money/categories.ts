@@ -107,6 +107,9 @@ export interface MergeCategoriesResult {
  * income/expense bucketing, so moving a DEBIT entry under an INCOME category
  * would silently corrupt savings and the expense breakdown.
  *
+ * The kept category joins the merged one's groups, so group reports keep
+ * the moved entries.
+ *
  * The reassignment and the delete run in one transaction — a failed delete
  * must not leave the entries already moved.
  */
@@ -133,6 +136,18 @@ export async function mergeCategories(input: MergeCategoriesInput): Promise<Merg
       where: { categoryId: sourceId },
       data: { categoryId: targetId },
     });
+    // The moved entries stay in the source's report groups: the kept category
+    // joins every group the merged one was in.
+    const sourceGroups = await tx.moneyCategoryGroup.findMany({
+      where: { categories: { some: { id: sourceId } } },
+      select: { id: true },
+    });
+    if (sourceGroups.length > 0) {
+      await tx.moneyCategory.update({
+        where: { id: targetId },
+        data: { groups: { connect: sourceGroups } },
+      });
+    }
     if (deleteSource) await tx.moneyCategory.delete({ where: { id: sourceId } });
 
     return {

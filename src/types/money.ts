@@ -59,6 +59,13 @@ export interface MoneyCategoryRow {
   entryCount: number;
 }
 
+/** A named set of categories for Ledger filters and reports. */
+export interface MoneyCategoryGroupRow {
+  id: string;
+  name: string;
+  categoryIds: string[];
+}
+
 // ─── Ledger entries ────────────────────────────────────────────────────────--
 
 export interface MoneyEntryRow {

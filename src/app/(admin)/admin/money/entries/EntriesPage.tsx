@@ -86,6 +86,10 @@ export default function EntriesPage() {
     value: c.id,
     label: c.name,
   }));
+  const groupSelectOptions: SelectOption[] = data.groups.map((g) => ({
+    value: g.id,
+    label: g.name,
+  }));
   const accountSelectOptions: SelectOption[] = data.accounts.map((a) => ({
     value: a.id,
     label: a.name,
@@ -114,6 +118,8 @@ export default function EntriesPage() {
         to={filters.to}
         dirFilter={filters.dirFilter}
         typeSelectOptions={typeSelectOptions}
+        groupFilter={filters.groupFilter}
+        groupSelectOptions={groupSelectOptions}
         categoryFilter={filters.categoryFilter}
         categorySelectOptions={categorySelectOptions}
         accountFilter={filters.accountFilter}

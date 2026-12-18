@@ -9,10 +9,13 @@ import { useCategoriesData } from "./hooks/useCategoriesData";
 import { useCategoryForm } from "./hooks/useCategoryForm";
 import { useCategoryDelete } from "./hooks/useCategoryDelete";
 import { useCategoryMerge } from "./hooks/useCategoryMerge";
+import { useCategoryGroups } from "./hooks/useCategoryGroups";
 import CategoriesToolbar from "./components/CategoriesToolbar";
 import CategoriesTable from "./components/CategoriesTable";
 import CategoryFormDrawer from "./components/CategoryFormDrawer";
 import MergeCategoryDialog from "./components/MergeCategoryDialog";
+import CategoryGroupsCard from "./components/CategoryGroupsCard";
+import CategoryGroupDrawer from "./components/CategoryGroupDrawer";
 
 export default function CategoriesPage() {
   const [toast, setToast] = useState<string | null>(null);
@@ -20,15 +23,30 @@ export default function CategoriesPage() {
 
   const data = useCategoriesData();
   const form = useCategoryForm(data.load);
-  const { deleteCategory } = useCategoryDelete(confirm.openConfirm, data.load);
+  const groups = useCategoryGroups(confirm.openConfirm, data.categories);
+  // Deleting or merging a category changes group membership too.
+  const reloadAll = () => {
+    data.load();
+    groups.load();
+  };
+  const { deleteCategory } = useCategoryDelete(confirm.openConfirm, reloadAll);
   const merge = useCategoryMerge(data.categories, (message) => {
     setToast(message);
-    data.load();
+    reloadAll();
   });
-
   return (
     <Box>
       <PageHeader title="Categories" subtitle="Income & expense categories for your ledger" />
+
+      {!groups.loading && (
+        <CategoryGroupsCard
+          groups={groups.groups}
+          categoryName={groups.categoryName}
+          onAdd={groups.openAdd}
+          onEdit={groups.openEdit}
+          onDelete={groups.remove}
+        />
+      )}
 
       <CategoriesToolbar query={data.query} onQueryChange={data.setQuery} onAdd={form.openAdd} />
 
@@ -52,6 +70,18 @@ export default function CategoriesPage() {
         onChange={form.setForm}
         onClose={form.closeDrawer}
         onSave={form.save}
+      />
+
+      <CategoryGroupDrawer
+        open={groups.drawerOpen}
+        editing={groups.editing}
+        form={groups.form}
+        categoryOptions={groups.categoryOptions}
+        saving={groups.saving}
+        error={groups.error}
+        onChange={groups.setForm}
+        onClose={groups.closeDrawer}
+        onSave={groups.save}
       />
 
       <MergeCategoryDialog

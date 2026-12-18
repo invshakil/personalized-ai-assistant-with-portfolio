@@ -22,6 +22,8 @@ export function useEntryFilters() {
   const dirFilter = (searchParams.get("type") as DirFilter | null) ?? "ALL";
   const categoryParam = searchParams.get("category") ?? "";
   const categoryFilter = useMemo(() => categoryParam.split(",").filter(Boolean), [categoryParam]);
+  const groupParam = searchParams.get("group") ?? "";
+  const groupFilter = useMemo(() => groupParam.split(",").filter(Boolean), [groupParam]);
   const accountParam = searchParams.get("account") ?? "";
   const accountFilter = useMemo(() => accountParam.split(",").filter(Boolean), [accountParam]);
   const currencyParam = searchParams.get("currency") ?? "";
@@ -68,6 +70,7 @@ export function useEntryFilters() {
   const hasActiveFilters =
     dirFilter !== "ALL" ||
     categoryFilter.length > 0 ||
+    groupFilter.length > 0 ||
     accountFilter.length > 0 ||
     currencyFilter.length > 0 ||
     Boolean(q);
@@ -106,6 +109,7 @@ export function useEntryFilters() {
     setParams({
       type: undefined,
       category: undefined,
+      group: undefined,
       account: undefined,
       currency: undefined,
       q: undefined,
@@ -117,6 +121,7 @@ export function useEntryFilters() {
     to,
     dirFilter,
     categoryFilter,
+    groupFilter,
     accountFilter,
     currencyFilter,
     q,
