@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 import { Box, IconButton, Tooltip } from "@mui/material";
-import { ArrowLeftRight, Pencil, PiggyBank, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Pencil, PiggyBank, Pin, PinOff, Trash2 } from "lucide-react";
 import type { MoneyAccountRow } from "@/types";
 
 interface Props {
@@ -8,11 +8,33 @@ interface Props {
   onEdit: (a: MoneyAccountRow) => void;
   onDelete: (a: MoneyAccountRow) => void;
   onTransfer: (a: MoneyAccountRow) => void;
+  onTogglePin: (a: MoneyAccountRow) => void;
+  pinning: boolean;
 }
 
-export default function AccountRowActions({ account: a, onEdit, onDelete, onTransfer }: Props) {
+export default function AccountRowActions({
+  account: a,
+  onEdit,
+  onDelete,
+  onTransfer,
+  onTogglePin,
+  pinning,
+}: Props) {
   return (
     <Box sx={{ display: "flex" }} onClick={(e) => e.stopPropagation()}>
+      <Tooltip title={a.isPinned ? "Unpin" : "Pin to the top of every account list"}>
+        <span>
+          <IconButton
+            size="small"
+            aria-label={a.isPinned ? `Unpin ${a.name}` : `Pin ${a.name}`}
+            disabled={pinning}
+            onClick={() => onTogglePin(a)}
+            sx={{ color: a.isPinned ? "primary.main" : undefined }}
+          >
+            {a.isPinned ? <PinOff size={14} /> : <Pin size={14} />}
+          </IconButton>
+        </span>
+      </Tooltip>
       <Tooltip title="Deposit">
         <IconButton size="small" component={NextLink} href={`/admin/money/entries?deposit=${a.id}`}>
           <PiggyBank size={14} />

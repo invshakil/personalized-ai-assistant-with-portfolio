@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  firstSelectableByName,
   isSelectable,
   pairFields,
   pairValidValues,
@@ -243,13 +244,33 @@ test("rememberAccountPair writes both halves under the prefixed names", () => {
 
 // ─── legacy auto-pick ────────────────────────────────────────────────────────
 
-test("with nothing stored, a form falls back to the first selectable account of its kind", () => {
+// The API sends accounts by name, so "the first account" always meant the
+// first by name. It is picked by name explicitly, so a pin can't move it.
+test("with nothing stored, a form falls back to the first selectable account of its kind by name", () => {
   const none = { typeId: "", accountId: "" };
   assert.deepEqual(withKindFallback(ACCOUNTS, none, "CASH"), {
     typeId: "cash",
     accountId: "wallet",
   });
-  assert.deepEqual(withKindFallback(ACCOUNTS, none, "BANK"), { typeId: "bank", accountId: "city" });
+  const banks = [acct("city", "bank"), acct("brac", "bank")];
+  assert.deepEqual(withKindFallback(banks, none, "BANK"), { typeId: "bank", accountId: "brac" });
+});
+
+test("pinning never changes the fallback a form starts on", () => {
+  const none = { typeId: "", accountId: "" };
+  const pinned = [acct("city", "bank", { isPinned: true }), acct("brac", "bank")];
+  assert.deepEqual(withKindFallback(pinned, none, "BANK"), { typeId: "bank", accountId: "brac" });
+});
+
+test("firstSelectableByName: database name order, pins and unselectable accounts ignored", () => {
+  const rows = [
+    acct("bKash", "bkash", { isPinned: true }),
+    acct("Nagad", "bkash"),
+    acct("Brac", "bank", { isActive: false }),
+  ];
+  // Code-unit order, as Postgres sorts the names: capitals before lower case.
+  assert.equal(firstSelectableByName(rows)?.id, "Nagad");
+  assert.equal(firstSelectableByName([]), undefined);
 });
 
 test("the fallback never picks an unselectable account", () => {
@@ -336,4 +357,34 @@ test("seeding a stored type with no stored account lands on the type's default",
     typeId: "bank",
     accountId: "city",
   });
+});
+
+// ─── pinned accounts ────────────────────────────────────────────────────────
+
+test("pinned accounts come first, and the rest keep the order they came in", () => {
+  const rows = [
+    acct("brac", "bank"),
+    acct("city", "bank", { isPinned: true }),
+    acct("ucb", "bank"),
+    acct("wallet", "cash", { isPinned: true }),
+  ];
+  assert.deepEqual(ids(selectableAccounts(rows, "")), ["city", "wallet", "brac", "ucb"]);
+  assert.deepEqual(ids(selectableAccounts(rows, "bank")), ["city", "brac", "ucb"]);
+});
+
+test("pinning never pre-selects: the type default still decides", () => {
+  const rows = [
+    acct("city", "bank", { isPinned: true }),
+    acct("ucb", "bank", { isTypeDefault: true }),
+  ];
+  assert.equal(typeDefaultAccount(rows, "bank")?.id, "ucb");
+  assert.deepEqual(selectType(rows, { typeId: "", accountId: "" }, "bank"), {
+    typeId: "bank",
+    accountId: "ucb",
+  });
+});
+
+test("a pinned account that is no longer selectable is not offered", () => {
+  const rows = [acct("old", "bank", { isPinned: true, isActive: false }), acct("ucb", "bank")];
+  assert.deepEqual(ids(selectableAccounts(rows, "bank")), ["ucb"]);
 });

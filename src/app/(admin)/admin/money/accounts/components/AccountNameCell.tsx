@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Pin } from "lucide-react";
 import EntityLink from "@/components/admin/EntityLink";
 import type { MoneyAccountRow } from "@/types";
 import AccountTypeIcon from "./AccountTypeIcon";
@@ -21,6 +21,22 @@ export default function AccountNameCell({ account: a, expanded }: Props) {
         <EntityLink href={`/admin/money/entries?account=${a.id}&period=all`} inline stopPropagation>
           {a.name}
         </EntityLink>
+        {a.isPinned && (
+          <Box
+            component="span"
+            role="img"
+            title="Pinned"
+            aria-label="Pinned"
+            sx={{
+              ml: 0.75,
+              color: "primary.main",
+              display: "inline-flex",
+              verticalAlign: "middle",
+            }}
+          >
+            <Pin size={12} />
+          </Box>
+        )}
         {!a.isActive && (
           <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
             Not in use

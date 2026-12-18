@@ -24,6 +24,8 @@ export type PickerAccount = Pick<
 > & {
   /** The rule "this type → this account": pickers pre-select it when the type is chosen. */
   isTypeDefault?: boolean;
+  /** Listed first in the picker. Ordering only: it never pre-selects. */
+  isPinned?: boolean;
 };
 
 /** Both halves of the picker. "" means "all types" / "no account". */
@@ -53,13 +55,38 @@ interface Opts<A extends PickerAccount> {
 const passes = <A extends PickerAccount>(a: A, { filter, keepId }: Opts<A>) =>
   (isSelectable(a) || (!!keepId && a.id === keepId)) && (!filter || filter(a));
 
-/** Accounts the picker offers for the chosen type ("" = every type). */
+/**
+ * Accounts the picker offers for the chosen type ("" = every type), pinned
+ * ones first. Otherwise the order they came in is kept (the API sends them by
+ * name), so the sort is stable.
+ */
 export function selectableAccounts<A extends PickerAccount>(
   accounts: A[],
   typeId: string,
   opts: Opts<A> = {}
 ): A[] {
-  return accounts.filter((a) => passes(a, opts) && (!typeId || a.accountTypeId === typeId));
+  const offered = accounts.filter(
+    (a) => passes(a, opts) && (!typeId || a.accountTypeId === typeId)
+  );
+  return [...offered.filter((a) => a.isPinned), ...offered.filter((a) => !a.isPinned)];
+}
+
+/**
+ * Name order as the database sorts it (code-unit order, so "Nagad" comes
+ * before "bKash"), which is the order the account list had before pins.
+ */
+const byName = (x: PickerAccount, y: PickerAccount) =>
+  x.name < y.name ? -1 : x.name > y.name ? 1 : 0;
+
+/**
+ * The first selectable account by name, ignoring pins. Fallback pre-selections
+ * use this, so pinning an account never changes what a form starts on.
+ */
+export function firstSelectableByName<A extends PickerAccount>(
+  accounts: A[],
+  opts: Opts<A> = {}
+): A | undefined {
+  return accounts.filter((a) => passes(a, opts)).sort(byName)[0];
 }
 
 /**
@@ -167,7 +194,7 @@ export function withKindFallback<A extends PickerAccount>(
   kind: MoneyAccountRow["type"] | null
 ): AccountSelection {
   if (sel.accountId || sel.typeId || !kind) return sel;
-  const a = accounts.find((x) => isSelectable(x) && x.type === kind);
+  const a = firstSelectableByName(accounts, { filter: (x) => x.type === kind });
   return a ? { typeId: a.accountTypeId, accountId: a.id } : sel;
 }
 

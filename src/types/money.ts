@@ -29,6 +29,7 @@ export interface MoneyAccountRow {
   creditLimit: number | null;
   isActive: boolean;
   isTypeDefault: boolean; // pickers pre-select this account when its type is chosen (one per type)
+  isPinned: boolean; // sorts first in every picker and list; ordering only
   notes: string | null;
   // Computed (service layer):
   balance: number; // openingBalance + Σ credits − Σ debits ± transfers (in `currency`)

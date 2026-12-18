@@ -24,6 +24,8 @@ interface Props {
   onEdit: (a: MoneyAccountRow) => void;
   onDelete: (a: MoneyAccountRow) => void;
   onTransfer: (a: MoneyAccountRow) => void;
+  onTogglePin: (a: MoneyAccountRow) => void;
+  pinningId: string | null;
 }
 
 export default function AccountsTable({
@@ -36,6 +38,8 @@ export default function AccountsTable({
   onEdit,
   onDelete,
   onTransfer,
+  onTogglePin,
+  pinningId,
 }: Props) {
   if (loading) {
     return (
@@ -79,6 +83,8 @@ export default function AccountsTable({
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onTransfer={onTransfer}
+                onTogglePin={onTogglePin}
+                pinning={pinningId === a.id}
               />
             ))
           )}
