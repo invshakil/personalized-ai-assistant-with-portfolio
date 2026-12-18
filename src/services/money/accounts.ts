@@ -70,7 +70,9 @@ function balanceOf(openingBalance: number, f: Flows | undefined): number {
 export async function listAccountsWithBalances(asOf?: Date): Promise<MoneyAccountRow[]> {
   const [accounts, flows] = await Promise.all([
     db.moneyAccount.findMany({
-      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      // Pinned first within active and within inactive: every list and picker
+      // that takes this order shows the accounts you use most at the top.
+      orderBy: [{ isActive: "desc" }, { isPinned: "desc" }, { name: "asc" }],
       include: {
         _count: { select: { entries: true } },
         accountType: { select: { name: true, isActive: true, sortOrder: true } },
@@ -98,6 +100,7 @@ export async function listAccountsWithBalances(asOf?: Date): Promise<MoneyAccoun
       creditLimit: limit,
       isActive: a.isActive,
       isTypeDefault: a.isTypeDefault,
+      isPinned: a.isPinned,
       notes: a.notes,
       balance,
       availableCredit: a.type === "CREDIT_CARD" && limit != null ? limit + balance : null,
@@ -151,6 +154,8 @@ export interface CreateAccountInput {
   isActive?: boolean;
   /** Pickers pre-select this account whenever its type is chosen. One per type. */
   isTypeDefault?: boolean;
+  /** Sort first in every picker and list. */
+  isPinned?: boolean;
   notes?: string | null;
 }
 
@@ -179,6 +184,7 @@ export async function createAccount(input: CreateAccountInput) {
         creditLimit: t.kind === "CREDIT_CARD" ? (input.creditLimit ?? null) : null,
         isActive: input.isActive ?? true,
         isTypeDefault: input.isTypeDefault ?? false,
+        isPinned: input.isPinned === true,
         notes: input.notes ?? null,
       },
     });
@@ -196,6 +202,8 @@ export interface UpdateAccountInput {
   isActive?: boolean;
   /** Pickers pre-select this account whenever its type is chosen. One per type. */
   isTypeDefault?: boolean;
+  /** Sort first in every picker and list. Ordering only. */
+  isPinned?: boolean;
   notes?: string | null;
 }
 
@@ -263,6 +271,8 @@ export async function updateAccount(id: string, input: UpdateAccountInput) {
         ...(input.isTypeDefault != null
           ? { isTypeDefault: input.isTypeDefault }
           : retype && { isTypeDefault: false }),
+        // Only a real boolean: the route passes the request body through.
+        ...(typeof input.isPinned === "boolean" && { isPinned: input.isPinned }),
         ...(input.notes !== undefined && { notes: input.notes }),
       },
     });

@@ -9,6 +9,7 @@ import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { useAccountsData } from "./hooks/useAccountsData";
 import { useAccountForm } from "./hooks/useAccountForm";
 import { useAccountDelete } from "./hooks/useAccountDelete";
+import { useAccountPin } from "./hooks/useAccountPin";
 import { useAccountTypeOptions } from "./hooks/useAccountTypeOptions";
 import { useTransferDrawer } from "../hooks/useTransferDrawer";
 import AccountsSummary from "./components/AccountsSummary";
@@ -25,6 +26,7 @@ export default function AccountsPage() {
   const accountTypes = useAccountTypeOptions(editingTypeId);
   const form = useAccountForm(accountTypes.types, data.load);
   const { deleteAccount } = useAccountDelete(confirm.openConfirm, data.load, setToast);
+  const pin = useAccountPin(data.load, setToast);
   // Same drawer as the Ledger — moving money is easiest where the balances are.
   const transfer = useTransferDrawer(data.load, data.accounts);
 
@@ -68,6 +70,8 @@ export default function AccountsPage() {
         }}
         onDelete={deleteAccount}
         onTransfer={(a) => transfer.openTransfer(a.id)}
+        onTogglePin={pin.togglePin}
+        pinningId={pin.pinningId}
       />
 
       <TransferDrawer

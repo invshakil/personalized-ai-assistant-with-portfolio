@@ -337,3 +337,33 @@ test("seeding a stored type with no stored account lands on the type's default",
     accountId: "city",
   });
 });
+
+// ─── pinned accounts ────────────────────────────────────────────────────────
+
+test("pinned accounts come first, and the rest keep the order they came in", () => {
+  const rows = [
+    acct("brac", "bank"),
+    acct("city", "bank", { isPinned: true }),
+    acct("ucb", "bank"),
+    acct("wallet", "cash", { isPinned: true }),
+  ];
+  assert.deepEqual(ids(selectableAccounts(rows, "")), ["city", "wallet", "brac", "ucb"]);
+  assert.deepEqual(ids(selectableAccounts(rows, "bank")), ["city", "brac", "ucb"]);
+});
+
+test("pinning never pre-selects: the type default still decides", () => {
+  const rows = [
+    acct("city", "bank", { isPinned: true }),
+    acct("ucb", "bank", { isTypeDefault: true }),
+  ];
+  assert.equal(typeDefaultAccount(rows, "bank")?.id, "ucb");
+  assert.deepEqual(selectType(rows, { typeId: "", accountId: "" }, "bank"), {
+    typeId: "bank",
+    accountId: "ucb",
+  });
+});
+
+test("a pinned account that is no longer selectable is not offered", () => {
+  const rows = [acct("old", "bank", { isPinned: true, isActive: false }), acct("ucb", "bank")];
+  assert.deepEqual(ids(selectableAccounts(rows, "bank")), ["ucb"]);
+});

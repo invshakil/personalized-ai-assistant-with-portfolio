@@ -21,6 +21,8 @@ interface Props {
   onEdit: (a: MoneyAccountRow) => void;
   onDelete: (a: MoneyAccountRow) => void;
   onTransfer: (a: MoneyAccountRow) => void;
+  onTogglePin: (a: MoneyAccountRow) => void;
+  pinning: boolean;
 }
 
 /** One account row plus its collapsible "recent transactions" panel. */
@@ -33,6 +35,8 @@ export default function AccountRow({
   onEdit,
   onDelete,
   onTransfer,
+  onTogglePin,
+  pinning,
 }: Props) {
   return (
     <Fragment>
@@ -73,6 +77,8 @@ export default function AccountRow({
             onEdit={onEdit}
             onDelete={onDelete}
             onTransfer={onTransfer}
+            onTogglePin={onTogglePin}
+            pinning={pinning}
           />
         </TableCell>
       </TableRow>

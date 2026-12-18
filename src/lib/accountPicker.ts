@@ -24,6 +24,8 @@ export type PickerAccount = Pick<
 > & {
   /** The rule "this type → this account": pickers pre-select it when the type is chosen. */
   isTypeDefault?: boolean;
+  /** Listed first in the picker. Ordering only: it never pre-selects. */
+  isPinned?: boolean;
 };
 
 /** Both halves of the picker. "" means "all types" / "no account". */
@@ -53,13 +55,20 @@ interface Opts<A extends PickerAccount> {
 const passes = <A extends PickerAccount>(a: A, { filter, keepId }: Opts<A>) =>
   (isSelectable(a) || (!!keepId && a.id === keepId)) && (!filter || filter(a));
 
-/** Accounts the picker offers for the chosen type ("" = every type). */
+/**
+ * Accounts the picker offers for the chosen type ("" = every type), pinned
+ * ones first. Otherwise the order they came in is kept (the API sends them by
+ * name), so the sort is stable.
+ */
 export function selectableAccounts<A extends PickerAccount>(
   accounts: A[],
   typeId: string,
   opts: Opts<A> = {}
 ): A[] {
-  return accounts.filter((a) => passes(a, opts) && (!typeId || a.accountTypeId === typeId));
+  const offered = accounts.filter(
+    (a) => passes(a, opts) && (!typeId || a.accountTypeId === typeId)
+  );
+  return [...offered.filter((a) => a.isPinned), ...offered.filter((a) => !a.isPinned)];
 }
 
 /**

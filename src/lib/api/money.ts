@@ -31,6 +31,8 @@ export interface AccountPayload {
   isActive?: boolean;
   /** Make this the account pickers pre-select for its type (clears the type's previous default). */
   isTypeDefault?: boolean;
+  /** Sort this account first in every picker and list. */
+  isPinned?: boolean;
   notes?: string | null;
 }
 

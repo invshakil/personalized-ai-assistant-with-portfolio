@@ -875,6 +875,9 @@ model MoneyAccount {
   // The account every picker pre-selects when this type is chosen (e.g. Bank →
   // UCB Bank). At most one per type; the service clears the others on set.
   isTypeDefault    Boolean          @default(false)
+  // Pinned accounts sort first in every picker and list. Ordering only: the
+  // type default above is what pre-selects.
+  isPinned         Boolean          @default(false)
   currency         String           @default("BDT") // account currency: BDT | USD | EUR. All non-transfer entries are in this currency; balance is in this currency.
   openingBalance   Decimal          @default(0) @db.Decimal(12, 2) // real balance at setup, in `currency`; card: negative = owed
   creditLimit      Decimal?         @db.Decimal(12, 2) // CREDIT_CARD only; availableCredit = creditLimit + balance
