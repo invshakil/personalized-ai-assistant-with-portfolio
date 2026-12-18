@@ -22,6 +22,8 @@ export function useEntryFilters() {
   const dirFilter = (searchParams.get("type") as DirFilter | null) ?? "ALL";
   const categoryParam = searchParams.get("category") ?? "";
   const categoryFilter = useMemo(() => categoryParam.split(",").filter(Boolean), [categoryParam]);
+  const groupParam = searchParams.get("group") ?? "";
+  const groupFilter = useMemo(() => groupParam.split(",").filter(Boolean), [groupParam]);
   const accountParam = searchParams.get("account") ?? "";
   const accountFilter = useMemo(() => accountParam.split(",").filter(Boolean), [accountParam]);
   const currencyParam = searchParams.get("currency") ?? "";
@@ -68,21 +70,23 @@ export function useEntryFilters() {
   const hasActiveFilters =
     dirFilter !== "ALL" ||
     categoryFilter.length > 0 ||
+    groupFilter.length > 0 ||
     accountFilter.length > 0 ||
     currencyFilter.length > 0 ||
     Boolean(q);
 
   // Changing the type may invalidate the selected category — clear it if so.
+  // Transfers have no category, so Transfer clears categories and groups (their
+  // selects are disabled then, and could not be cleared by hand).
   const onTypeChange = (next: DirFilter, categories: MoneyCategoryRow[]) => {
     const patch: Record<string, string | undefined> = { type: next === "ALL" ? undefined : next };
-    if (categoryFilter.length > 0) {
+    if (next === "TRANSFER") {
+      patch.category = undefined;
+      patch.group = undefined;
+    } else if (categoryFilter.length > 0) {
       const validIds = categoryFilter.filter((id) => {
         const kind = categories.find((c) => c.id === id)?.kind;
-        return (
-          next === "ALL" ||
-          next === "TRANSFER" ||
-          kind === (next === "CREDIT" ? "INCOME" : "EXPENSE")
-        );
+        return next === "ALL" || kind === (next === "CREDIT" ? "INCOME" : "EXPENSE");
       });
       if (validIds.length !== categoryFilter.length) {
         patch.category = validIds.length ? validIds.join(",") : undefined;
@@ -106,6 +110,7 @@ export function useEntryFilters() {
     setParams({
       type: undefined,
       category: undefined,
+      group: undefined,
       account: undefined,
       currency: undefined,
       q: undefined,
@@ -117,6 +122,7 @@ export function useEntryFilters() {
     to,
     dirFilter,
     categoryFilter,
+    groupFilter,
     accountFilter,
     currencyFilter,
     q,

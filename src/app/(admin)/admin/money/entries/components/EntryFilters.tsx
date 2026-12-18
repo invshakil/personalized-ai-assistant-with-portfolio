@@ -14,6 +14,8 @@ interface EntryFiltersProps {
   to?: string;
   dirFilter: DirFilter;
   typeSelectOptions: SelectOption[];
+  groupFilter: string[];
+  groupSelectOptions: SelectOption[];
   categoryFilter: string[];
   categorySelectOptions: SelectOption[];
   accountFilter: string[];
@@ -48,6 +50,8 @@ export default function EntryFilters(props: EntryFiltersProps) {
       />
       <EntryMultiFilters
         dirFilter={props.dirFilter}
+        groupFilter={props.groupFilter}
+        groupSelectOptions={props.groupSelectOptions}
         categoryFilter={props.categoryFilter}
         categorySelectOptions={props.categorySelectOptions}
         accountFilter={props.accountFilter}

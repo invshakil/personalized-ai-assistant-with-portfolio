@@ -3,6 +3,7 @@
 export * from "./accounts";
 export * from "./accountTypes";
 export * from "./categories";
+export * from "./categoryGroups";
 export * from "./entries";
 export * from "./link";
 export * from "./beneficiaries";

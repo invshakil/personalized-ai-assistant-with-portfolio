@@ -154,6 +154,7 @@ test("parseEntryQuery keeps valid filters and drops malformed ones", () => {
     from: undefined,
     to: undefined,
     categoryIds: ["a", "b"],
+    groupIds: undefined,
     accountIds: ["x"],
     beneficiaryId: undefined,
     currencies: ["EUR", "USD"],

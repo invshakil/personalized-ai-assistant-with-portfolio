@@ -6,6 +6,7 @@ import type {
   MoneyAccountType,
   AccountTypeRow,
   MoneyCategoryRow,
+  MoneyCategoryGroupRow,
   MoneyCategoryKind,
   MoneyEntryRow,
   EntryPage,
@@ -123,11 +124,18 @@ export interface DiscountPayload {
   notes?: string | null;
 }
 
+export interface CategoryGroupPayload {
+  name: string;
+  categoryIds: string[];
+}
+
 export interface EntryFilters {
   period?: string;
   from?: string;
   to?: string;
   categoryIds?: string[];
+  /** Category groups; a union with `categoryIds`. */
+  groupIds?: string[];
   accountIds?: string[];
   beneficiaryId?: string;
   currencies?: string[];
@@ -247,6 +255,14 @@ export const moneyApi = {
     apiPut<MoneyCategoryRow>(`/money/categories/${id}`, body),
   deleteCategory: (id: string) =>
     apiDelete<{ deleted: boolean; error?: string }>(`/money/categories/${id}`),
+  // Category groups
+  listCategoryGroups: () => apiGet<MoneyCategoryGroupRow[]>("/money/category-groups"),
+  createCategoryGroup: (body: CategoryGroupPayload) =>
+    apiPost<MoneyCategoryGroupRow>("/money/category-groups", body),
+  updateCategoryGroup: (id: string, body: Partial<CategoryGroupPayload>) =>
+    apiPut<MoneyCategoryGroupRow>(`/money/category-groups/${id}`, body),
+  deleteCategoryGroup: (id: string) =>
+    apiDelete<{ deleted: boolean }>(`/money/category-groups/${id}`),
   /** Fold `id` (the duplicate) into `targetId`, moving all of its entries across. */
   mergeCategory: (id: string, body: MergeCategoryPayload) =>
     apiPost<MergeCategoryResult>(`/money/categories/${id}/merge`, body),

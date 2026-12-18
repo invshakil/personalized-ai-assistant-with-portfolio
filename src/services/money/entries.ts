@@ -99,6 +99,11 @@ export type EntrySortDir = "asc" | "desc";
 
 export interface GetEntriesOpts extends RangeInput {
   categoryIds?: string[];
+  /**
+   * Category groups: entries in any category of these groups. Together with
+   * `categoryIds` it is a union: the groups' categories plus the ones named.
+   */
+  groupIds?: string[];
   accountIds?: string[];
   direction?: MoneyEntryDirection;
   beneficiaryId?: string;
@@ -134,12 +139,23 @@ function entryOrderBy(
 /** The Prisma filter for a set of Ledger options. Shared by the list, the page and the totals. */
 function entryWhere(opts: GetEntriesOpts): Prisma.MoneyEntryWhereInput {
   const range = resolveRange(opts, "all");
+  // Two OR clauses (categories/groups, and from/into accounts) must both hold.
+  const and: Prisma.MoneyEntryWhereInput[] = [];
+  const byCategory: Prisma.MoneyEntryWhereInput[] = [
+    ...(opts.categoryIds?.length ? [{ categoryId: { in: opts.categoryIds } }] : []),
+    ...(opts.groupIds?.length
+      ? [{ category: { groups: { some: { id: { in: opts.groupIds } } } } }]
+      : []),
+  ];
+  if (byCategory.length) and.push({ OR: byCategory });
+  if (opts.accountIds?.length) {
+    and.push({
+      OR: [{ accountId: { in: opts.accountIds } }, { transferAccountId: { in: opts.accountIds } }],
+    });
+  }
   return {
     ...dateColumnWhere(range),
-    ...(opts.categoryIds?.length && { categoryId: { in: opts.categoryIds } }),
-    ...(opts.accountIds?.length && {
-      OR: [{ accountId: { in: opts.accountIds } }, { transferAccountId: { in: opts.accountIds } }],
-    }),
+    ...(and.length && { AND: and }),
     ...(opts.direction && { direction: opts.direction }),
     ...(opts.beneficiaryId && { beneficiaryId: opts.beneficiaryId }),
     ...(opts.tripId && { tripId: opts.tripId }),

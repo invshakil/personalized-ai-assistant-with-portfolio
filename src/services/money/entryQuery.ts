@@ -18,6 +18,7 @@ export function parseEntryQuery(sp: URLSearchParams): GetEntriesOpts {
     from: isoDayParam(sp.get("from")),
     to: isoDayParam(sp.get("to")),
     categoryIds: listParam(sp.get("categoryIds")),
+    groupIds: listParam(sp.get("groupIds")),
     accountIds: listParam(sp.get("accountIds")),
     beneficiaryId: sp.get("beneficiaryId")?.trim() || undefined,
     currencies: listParam(sp.get("currencies"), 50)?.map((c) => c.toUpperCase()),

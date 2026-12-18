@@ -896,15 +896,27 @@ model MoneyAccount {
 }
 
 model MoneyCategory {
-  id        String            @id @default(cuid())
+  id        String               @id @default(cuid())
   name      String
   kind      MoneyCategoryKind // source of truth for income/expense bucketing
-  isActive  Boolean           @default(true)
+  isActive  Boolean              @default(true)
   entries   MoneyEntry[]
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  // Report groups this category belongs to (any number; see MoneyCategoryGroup).
+  groups    MoneyCategoryGroup[]
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
 
   @@unique([name, kind])
+}
+
+/// A named set of categories for reports and Ledger filters (e.g. "Renovation").
+/// A category can be in any number of groups; a group can mix income and expense.
+model MoneyCategoryGroup {
+  id         String          @id @default(cuid())
+  name       String          @unique
+  categories MoneyCategory[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 }
 
 model Beneficiary {

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moneyApi, type EntryFilters } from "@/lib/api/money";
-import type { MoneyAccountRow, MoneyCategoryRow, EntryPage, BeneficiaryRow } from "@/types";
+import type {
+  MoneyAccountRow,
+  MoneyCategoryRow,
+  MoneyCategoryGroupRow,
+  EntryPage,
+  BeneficiaryRow,
+} from "@/types";
 import { DEFAULT_PERIOD, PAGE_SIZE, type DirFilter, type SortBy, type SortDir } from "../types";
 
 interface Filters {
@@ -10,6 +16,7 @@ interface Filters {
   period?: string;
   dirFilter: DirFilter;
   categoryFilter: string[];
+  groupFilter: string[];
   accountFilter: string[];
   currencyFilter: string[];
   q: string;
@@ -31,6 +38,7 @@ export function useEntryData(filters: Filters) {
     period,
     dirFilter,
     categoryFilter,
+    groupFilter,
     accountFilter,
     currencyFilter,
     q,
@@ -43,6 +51,7 @@ export function useEntryData(filters: Filters) {
   const [pageData, setPageData] = useState<EntryPage | null>(null);
   const [accounts, setAccounts] = useState<MoneyAccountRow[]>([]);
   const [categories, setCategories] = useState<MoneyCategoryRow[]>([]);
+  const [groups, setGroups] = useState<MoneyCategoryGroupRow[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,6 +62,7 @@ export function useEntryData(filters: Filters) {
       ...(hasCustomRange ? { from, to } : { period: period ?? DEFAULT_PERIOD }),
       ...(dirFilter !== "ALL" && { direction: dirFilter }),
       ...(categoryFilter.length && { categoryIds: categoryFilter }),
+      ...(groupFilter.length && { groupIds: groupFilter }),
       ...(accountFilter.length && { accountIds: accountFilter }),
       ...(currencyFilter.length && { currencies: currencyFilter }),
       ...(q && { q }),
@@ -66,6 +76,7 @@ export function useEntryData(filters: Filters) {
       period,
       dirFilter,
       categoryFilter,
+      groupFilter,
       accountFilter,
       currencyFilter,
       q,
@@ -98,13 +109,15 @@ export function useEntryData(filters: Filters) {
   }, [servedPage, page, setParams]);
 
   const loadRefData = useCallback(async () => {
-    const [acc, cat, ppl] = await Promise.all([
+    const [acc, cat, grp, ppl] = await Promise.all([
       moneyApi.listAccounts(),
       moneyApi.listCategories(),
+      moneyApi.listCategoryGroups(),
       moneyApi.listBeneficiaries(),
     ]);
     setAccounts(acc ?? []);
     setCategories(cat ?? []);
+    setGroups(grp ?? []);
     setBeneficiaries(ppl ?? []);
   }, []);
 
@@ -131,6 +144,7 @@ export function useEntryData(filters: Filters) {
     totalsByCurrency: pageData?.totalsByCurrency ?? [],
     accounts,
     categories,
+    groups,
     beneficiaries,
     loading,
     accountName,
