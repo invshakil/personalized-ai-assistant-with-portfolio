@@ -24,6 +24,7 @@ export default function AccountNameCell({ account: a, expanded }: Props) {
         {a.isPinned && (
           <Box
             component="span"
+            role="img"
             title="Pinned"
             aria-label="Pinned"
             sx={{

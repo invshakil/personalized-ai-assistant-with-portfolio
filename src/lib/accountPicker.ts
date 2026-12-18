@@ -72,6 +72,24 @@ export function selectableAccounts<A extends PickerAccount>(
 }
 
 /**
+ * Name order as the database sorts it (code-unit order, so "Nagad" comes
+ * before "bKash"), which is the order the account list had before pins.
+ */
+const byName = (x: PickerAccount, y: PickerAccount) =>
+  x.name < y.name ? -1 : x.name > y.name ? 1 : 0;
+
+/**
+ * The first selectable account by name, ignoring pins. Fallback pre-selections
+ * use this, so pinning an account never changes what a form starts on.
+ */
+export function firstSelectableByName<A extends PickerAccount>(
+  accounts: A[],
+  opts: Opts<A> = {}
+): A | undefined {
+  return accounts.filter((a) => passes(a, opts)).sort(byName)[0];
+}
+
+/**
  * The type filter's options, derived from the accounts themselves: a type with
  * nothing to pick under it would be a filter that always comes back empty.
  * Ordered by the type's sort order, as set on the Account Types page.
@@ -176,7 +194,7 @@ export function withKindFallback<A extends PickerAccount>(
   kind: MoneyAccountRow["type"] | null
 ): AccountSelection {
   if (sel.accountId || sel.typeId || !kind) return sel;
-  const a = accounts.find((x) => isSelectable(x) && x.type === kind);
+  const a = firstSelectableByName(accounts, { filter: (x) => x.type === kind });
   return a ? { typeId: a.accountTypeId, accountId: a.id } : sel;
 }
 

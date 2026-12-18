@@ -8,5 +8,5 @@ Signed in with the local admin login, on `yarn dev`. Pins and unpins an account;
 4. **Ledger filter:** on `/admin/money/entries`, the Account filter lists the pinned account first.
 5. **Unpin:** back on `/admin/money/accounts`, unpin it. It returns to its place in name order.
 
-- **Must not happen:** a pinned account becoming the pre-selected account in a form; an inactive pinned account appearing in a picker; any balance changing.
+- **Must not happen:** a pinned account becoming the pre-selected account in a form, including a form with no saved default (it starts on the first account by name); an inactive pinned account appearing in a picker; any balance changing.
 - **Records:** changes only the pin on an existing account. Unpin it at the end.

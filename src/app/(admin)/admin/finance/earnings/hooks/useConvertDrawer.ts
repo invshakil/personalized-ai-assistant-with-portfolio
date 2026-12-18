@@ -4,11 +4,11 @@ import type { MoneyAccountRow } from "@/types";
 import { useFormDefaults } from "@/hooks/useFormDefaults";
 import {
   EMPTY_SELECTION,
+  firstSelectableByName,
   pairValidValues,
   rememberAccountPair,
   seedAccountPair,
   selectAccount,
-  selectableAccounts,
   withKindFallback,
   type AccountSelection,
 } from "@/lib/accountPicker";
@@ -21,9 +21,9 @@ import {
 } from "../convertForm";
 import { useConvertQuote } from "./useConvertQuote";
 
-/** The first selectable account in `pool`, or nothing. */
+/** The first selectable account in `pool` by name (pins don't count), or nothing. */
 function firstOf(pool: MoneyAccountRow[]): AccountSelection {
-  const [first] = selectableAccounts(pool, "");
+  const first = firstSelectableByName(pool);
   return first ? selectAccount(pool, first.id) : EMPTY_SELECTION;
 }
 

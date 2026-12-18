@@ -27,7 +27,6 @@ export default function AccountRowActions({
           <IconButton
             size="small"
             aria-label={a.isPinned ? `Unpin ${a.name}` : `Pin ${a.name}`}
-            aria-pressed={a.isPinned}
             disabled={pinning}
             onClick={() => onTogglePin(a)}
             sx={{ color: a.isPinned ? "primary.main" : undefined }}
