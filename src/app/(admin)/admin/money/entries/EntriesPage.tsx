@@ -16,6 +16,7 @@ import { useEntryDrawer } from "./hooks/useEntryDrawer";
 import { useTransferDrawer } from "../hooks/useTransferDrawer";
 import { useEntryActions } from "./hooks/useEntryActions";
 import { useCategoryBreakdown } from "./hooks/useCategoryBreakdown";
+import type { CategoryBreakdownRow } from "@/types";
 import type { DirFilter, LedgerView } from "./types";
 import EntryHeaderActions from "./components/EntryHeaderActions";
 import EntryFilters from "./components/EntryFilters";
@@ -69,15 +70,23 @@ export default function EntriesPage() {
   const handleAccountClick = (accountId: string) => filters.setParams({ account: accountId });
   const handleViewChange = (next: LedgerView) =>
     filters.setParams({ view: next === "categories" ? next : undefined });
-  // From a category's row in the report to its entries in the history.
-  const handleOpenCategory = (categoryId: string) =>
-    filters.setParams({ view: undefined, category: categoryId, group: undefined });
+  // From a row in the report to exactly its entries in the history: that
+  // category, in that currency, of that kind.
+  const handleOpenCategory = (row: CategoryBreakdownRow) =>
+    filters.setParams({
+      view: undefined,
+      category: row.categoryId,
+      group: undefined,
+      currency: row.currency,
+      type: row.kind === "INCOME" ? "CREDIT" : "DEBIT",
+    });
   const handlePageChange = (page: number) => {
     filters.setParams({ page: page === 1 ? undefined : String(page) });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Export downloads exactly what the table shows — same filters, same sort.
+  // Export downloads the entries the filters pick, in the table's sort, in
+  // either view: the By category report has no export of its own.
   const exportHrefFor = (format: ExportFormat) =>
     moneyApi.entriesExportUrl(data.activeFilters, format);
 

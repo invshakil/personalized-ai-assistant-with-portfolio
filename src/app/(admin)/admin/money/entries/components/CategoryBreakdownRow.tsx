@@ -5,7 +5,7 @@ import { fmtCurrency } from "../../format";
 interface Props {
   row: Row;
   /** Open the category's entries in the History view. */
-  onOpen: (categoryId: string) => void;
+  onOpen: (row: Row) => void;
 }
 
 const day = (iso: string | null) =>
@@ -20,7 +20,11 @@ export default function CategoryBreakdownRow({ row: r, onOpen }: Props) {
   return (
     <TableRow
       hover
-      onClick={() => onOpen(r.categoryId)}
+      onClick={() => onOpen(r)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onOpen(r);
+      }}
+      tabIndex={0}
       sx={{ cursor: "pointer" }}
       title="Show these entries"
     >

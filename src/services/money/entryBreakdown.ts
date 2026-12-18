@@ -22,10 +22,19 @@ interface Cell {
   last: Date | null;
 }
 
-/** Rows for one set of category ids, each with its share of its kind's total in its currency. */
+/** BDT first, then the rest by code: the order the totals strip uses. */
+const currencyOrder = (a: string, b: string) =>
+  a === b ? 0 : a === "BDT" ? -1 : b === "BDT" ? 1 : a.localeCompare(b);
+
+/**
+ * Rows for one set of category ids, each with its share of its kind's total in
+ * its currency. A row's kind comes from its entries' direction, not from the
+ * category: a category whose kind was changed after it had entries still
+ * shows its money, and one with both kinds of entry shows a row for each.
+ */
 export function breakdownRows(
   cells: Cell[],
-  names: Map<string, { name: string; kind: "INCOME" | "EXPENSE" }>,
+  names: Map<string, { name: string }>,
   only?: Set<string>
 ): CategoryBreakdownRow[] {
   const byKey = new Map<string, CategoryBreakdownRow>();
@@ -33,11 +42,11 @@ export function breakdownRows(
     if (only && !only.has(c.categoryId)) continue;
     const meta = names.get(c.categoryId);
     if (!meta) continue;
-    const key = `${c.categoryId}|${c.currency}`;
+    const key = `${c.categoryId}|${c.currency}|${c.direction}`;
     const row = byKey.get(key) ?? {
       categoryId: c.categoryId,
       name: meta.name,
-      kind: meta.kind,
+      kind: c.direction === MoneyEntryDirection.CREDIT ? ("INCOME" as const) : ("EXPENSE" as const),
       currency: c.currency,
       income: 0,
       expense: 0,
@@ -71,8 +80,9 @@ export function breakdownRows(
   return rows.sort(
     (a, b) =>
       (a.kind === b.kind ? 0 : a.kind === "EXPENSE" ? -1 : 1) ||
-      a.currency.localeCompare(b.currency) ||
-      amountOf(b) - amountOf(a)
+      currencyOrder(a.currency, b.currency) ||
+      amountOf(b) - amountOf(a) ||
+      a.name.localeCompare(b.name)
   );
 }
 
@@ -113,11 +123,10 @@ export async function getCategoryBreakdown(opts: GetEntriesOpts = {}): Promise<C
     select: {
       id: true,
       name: true,
-      kind: true,
       groups: { where: { id: { in: pickedGroups } }, select: { id: true } },
     },
   });
-  const names = new Map(cats.map((c) => [c.id, { name: c.name, kind: c.kind }]));
+  const names = new Map(cats.map((c) => [c.id, { name: c.name }]));
 
   let sections: CategoryBreakdownSection[];
   if (pickedGroups.length === 0) {

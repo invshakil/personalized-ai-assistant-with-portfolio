@@ -806,6 +806,14 @@ async function moneyAccountId(name: string): Promise<string> {
   return found.id;
 }
 
+/** The model's entry direction, refused plainly if it isn't one we know. */
+function entryDirection(v: unknown): "CREDIT" | "DEBIT" | "TRANSFER" | undefined {
+  const d = str(v);
+  if (d === undefined) return undefined;
+  if (d === "CREDIT" || d === "DEBIT" || d === "TRANSFER") return d;
+  throw new Error(`direction must be CREDIT, DEBIT or TRANSFER, not "${d.slice(0, 20)}"`);
+}
+
 /**
  * The Ledger filters a money tool was given, with names resolved to ids: the
  * same filters for the entry list and the by-category breakdown.
@@ -821,7 +829,7 @@ async function moneyEntryFilters(i: ToolInput) {
   ]);
   return {
     ...range(i),
-    direction: str(i.direction) as "CREDIT" | "DEBIT" | "TRANSFER" | undefined,
+    direction: entryDirection(i.direction),
     categoryIds: categoryIds.filter(Boolean),
     accountIds: accountIds.filter(Boolean),
     groupIds,

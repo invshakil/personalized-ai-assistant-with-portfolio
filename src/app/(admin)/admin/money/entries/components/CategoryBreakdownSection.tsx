@@ -10,14 +10,14 @@ import {
   Typography,
 } from "@mui/material";
 import { mobileCardTableSx } from "@/lib/mobileTableSx";
-import type { CategoryBreakdownSection as Section } from "@/types";
+import type { CategoryBreakdownRow as Row, CategoryBreakdownSection as Section } from "@/types";
 import { fmtCurrency } from "../../format";
 import CategoryBreakdownRow from "./CategoryBreakdownRow";
 
 interface Props {
   section: Section;
   /** Open the category's entries in the History view. */
-  onOpenCategory: (categoryId: string) => void;
+  onOpenCategory: (row: Row) => void;
 }
 
 /** One group's categories with their totals, entry counts, dates and share, and its subtotal. */

@@ -9,7 +9,9 @@ import {
   createEntry,
   ensureCategory,
   getCategoryBreakdown,
+  getEntriesPage,
   recordTransfer,
+  updateCategory,
 } from "@/services/money";
 import { db } from "@/lib/db";
 
@@ -81,6 +83,37 @@ test("breakdownRows: sums per category and currency, with share of the same kind
   );
   assert.equal(rows[0].firstDate, "2024-01-05T00:00:00.000Z");
   assert.equal(rows[0].lastDate, "2024-03-01T00:00:00.000Z");
+});
+
+test("breakdownRows: kind comes from the entries; BDT first, then other currencies", () => {
+  const names = new Map([["m", { name: "Misc" }]]);
+  const cell = (currency: string, direction: "CREDIT" | "DEBIT", amount: number) => ({
+    categoryId: "m",
+    currency,
+    direction,
+    amount,
+    count: 1,
+    first: null,
+    last: null,
+  });
+  const rows = breakdownRows(
+    [
+      cell("USD", "DEBIT", 5),
+      cell("BDT", "CREDIT", 20),
+      cell("AED", "DEBIT", 3),
+      cell("BDT", "DEBIT", 7),
+    ],
+    names
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.kind, r.currency, r.expense, r.income]),
+    [
+      ["EXPENSE", "BDT", 7, 0],
+      ["EXPENSE", "AED", 3, 0],
+      ["EXPENSE", "USD", 5, 0],
+      ["INCOME", "BDT", 0, 20],
+    ]
+  );
 });
 
 test("breakdownRows: `only` keeps a section to its own categories", () => {
@@ -229,4 +262,38 @@ test("the date filter applies", async () => {
     b.sections[0].rows.map((r) => [r.name.replace(`${TAG} `, ""), r.expense]),
     [["Bricks", 50]]
   );
+});
+
+test("a category whose kind changed after it had entries still shows its money", async () => {
+  const third = (await createAccount({ name: `${TAG} Third`, type: "CASH" })).id;
+  const misc = await ensureCategory(`${TAG} Misc`, "EXPENSE");
+  await createEntry({
+    date: "2024-06-01",
+    direction: "DEBIT",
+    amount: 100,
+    categoryId: misc,
+    accountId: third,
+    description: `${TAG} misc`,
+  });
+  await updateCategory(misc, { kind: "INCOME" });
+  const b = await getCategoryBreakdown({ accountIds: [third] });
+  const row = b.sections[0].rows[0];
+  assert.deepEqual([row.kind, row.expense, row.income, row.share], ["EXPENSE", 100, 0, 1]);
+  assert.deepEqual(b.sections[0].totalsByCurrency, b.totalsByCurrency);
+});
+
+test("the report's totals match the History totals for the same filters", async () => {
+  const filterSets = [
+    { accountIds: [accId] },
+    { accountIds: [accId], direction: "DEBIT" as const },
+    { accountIds: [accId], currencies: ["BDT"] },
+    { accountIds: [accId], q: "x" },
+    { accountIds: [accId], from: "2024-02-01", to: "2024-03-10" },
+    { accountIds: [accId], groupIds: [structure, trade] },
+    { accountIds: [accId], groupIds: [trade], categoryIds: [food] },
+  ];
+  for (const f of filterSets) {
+    const [page, report] = await Promise.all([getEntriesPage(f), getCategoryBreakdown(f)]);
+    assert.deepEqual(report.totalsByCurrency, page.totalsByCurrency, JSON.stringify(f));
+  }
 });
