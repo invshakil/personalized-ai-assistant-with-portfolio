@@ -29,13 +29,15 @@ export function useEntryFilters() {
   const q = searchParams.get("q") ?? "";
   const sortBy = (searchParams.get("sort") as SortBy | null) ?? "date";
   const sortDir = (searchParams.get("order") as SortDir | null) ?? "desc";
+  const pageParam = Number(searchParams.get("page"));
+  const page = Number.isFinite(pageParam) && pageParam >= 1 ? Math.trunc(pageParam) : 1;
 
   const hasCustomRange = Boolean(from || to);
   const activePreset: MoneyRange | "CUSTOM" = hasCustomRange
     ? "CUSTOM"
     : (period && PERIOD_TO_RANGE[period]) || "M1";
 
-  /** Merge a patch into the URL query (undefined/"" removes the key). */
+  /** Merge a patch into the URL query (undefined/"" removes the key). Resets the page. */
   const setParams = useCallback(
     (patch: Record<string, string | undefined>) => {
       const next = new URLSearchParams(searchParams.toString());
@@ -43,6 +45,8 @@ export function useEntryFilters() {
         if (v === undefined || v === "") next.delete(k);
         else next.set(k, v);
       }
+      // Any filter or sort change goes back to page 1; only a page patch keeps it.
+      if (!("page" in patch)) next.delete("page");
       const query = next.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
@@ -118,6 +122,7 @@ export function useEntryFilters() {
     q,
     sortBy,
     sortDir,
+    page,
     hasCustomRange,
     activePreset,
     hasActiveFilters,

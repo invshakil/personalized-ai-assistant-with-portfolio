@@ -9,7 +9,7 @@ import { resolveRange, dateColumnWhere, type RangeInput } from "@/services/_shar
 import { getFxRateToBdt } from "@/services/_shared/fx";
 import { ensureCategory } from "./categories";
 import { toNum, toIso } from "./_serializers";
-import type { MoneyEntryRow, MoneyEntryMethod } from "@/types";
+import type { EntryCurrencyTotal, EntryPage, MoneyEntryRow, MoneyEntryMethod } from "@/types";
 
 const ENTRY_INCLUDE = {
   category: { select: { name: true, kind: true } },
@@ -119,39 +119,119 @@ function entryOrderBy(
   dir: EntrySortDir = "desc"
 ): Prisma.MoneyEntryOrderByWithRelationInput[] {
   switch (sortBy) {
+    // `id` last, so rows that tie on every other key keep one fixed order and
+    // a page boundary never shows a row twice or skips one.
     case "amount":
-      return [{ amount: dir }, { date: "desc" }];
+      return [{ amount: dir }, { date: "desc" }, { id: "asc" }];
     case "category":
-      return [{ category: { name: dir } }, { date: "desc" }];
+      return [{ category: { name: dir } }, { date: "desc" }, { id: "asc" }];
     case "date":
     default:
-      return [{ date: dir }, { createdAt: dir }];
+      return [{ date: dir }, { createdAt: dir }, { id: "asc" }];
   }
 }
 
-export async function getEntries(opts: GetEntriesOpts = {}): Promise<MoneyEntryRow[]> {
+/** The Prisma filter for a set of Ledger options. Shared by the list, the page and the totals. */
+function entryWhere(opts: GetEntriesOpts): Prisma.MoneyEntryWhereInput {
   const range = resolveRange(opts, "all");
+  return {
+    ...dateColumnWhere(range),
+    ...(opts.categoryIds?.length && { categoryId: { in: opts.categoryIds } }),
+    ...(opts.accountIds?.length && {
+      OR: [{ accountId: { in: opts.accountIds } }, { transferAccountId: { in: opts.accountIds } }],
+    }),
+    ...(opts.direction && { direction: opts.direction }),
+    ...(opts.beneficiaryId && { beneficiaryId: opts.beneficiaryId }),
+    ...(opts.tripId && { tripId: opts.tripId }),
+    ...(opts.currencies?.length && { currency: { in: opts.currencies } }),
+    ...(opts.q && { description: { contains: opts.q, mode: "insensitive" } }),
+  };
+}
+
+export async function getEntries(opts: GetEntriesOpts = {}): Promise<MoneyEntryRow[]> {
   const entries = await db.moneyEntry.findMany({
-    where: {
-      ...dateColumnWhere(range),
-      ...(opts.categoryIds?.length && { categoryId: { in: opts.categoryIds } }),
-      ...(opts.accountIds?.length && {
-        OR: [
-          { accountId: { in: opts.accountIds } },
-          { transferAccountId: { in: opts.accountIds } },
-        ],
-      }),
-      ...(opts.direction && { direction: opts.direction }),
-      ...(opts.beneficiaryId && { beneficiaryId: opts.beneficiaryId }),
-      ...(opts.tripId && { tripId: opts.tripId }),
-      ...(opts.currencies?.length && { currency: { in: opts.currencies } }),
-      ...(opts.q && { description: { contains: opts.q, mode: "insensitive" } }),
-    },
+    where: entryWhere(opts),
     orderBy: entryOrderBy(opts.sortBy, opts.sortDir),
     include: ENTRY_INCLUDE,
     ...(opts.limit && { take: opts.limit }),
   });
   return entries.map(serializeEntry);
+}
+
+export const ENTRY_PAGE_SIZE = 100;
+export const MAX_ENTRY_PAGE_SIZE = 500;
+
+export interface EntryPageOpts {
+  /** 1-based. Past the last page serves the last page. */
+  page?: number;
+  pageSize?: number;
+}
+
+/** One sum row from the totals query: a currency × direction pair. */
+export interface EntrySumRow {
+  currency: string;
+  direction: MoneyEntryDirection;
+  amount: number;
+}
+
+/**
+ * Fold currency × direction sums into income/expense/net per currency.
+ * Transfers move money between your own accounts, so they are neither. BDT
+ * first, then the rest alphabetically.
+ */
+export function foldCurrencyTotals(rows: EntrySumRow[]): EntryCurrencyTotal[] {
+  const m = new Map<string, { income: number; expense: number }>();
+  for (const r of rows) {
+    if (r.direction === MoneyEntryDirection.TRANSFER) continue;
+    const t = m.get(r.currency) ?? { income: 0, expense: 0 };
+    if (r.direction === MoneyEntryDirection.CREDIT) t.income += r.amount;
+    else t.expense += r.amount;
+    m.set(r.currency, t);
+  }
+  return [...m.entries()]
+    .map(([currency, v]) => ({ currency, ...v, net: v.income - v.expense }))
+    .sort((a, b) =>
+      a.currency === "BDT" ? -1 : b.currency === "BDT" ? 1 : a.currency.localeCompare(b.currency)
+    );
+}
+
+/**
+ * One page of the Ledger. The count and the totals cover every matching entry,
+ * so the summary above the table is exact whatever page is shown. `limit` is
+ * ignored here: the page size is the limit.
+ */
+export async function getEntriesPage(
+  opts: GetEntriesOpts = {},
+  { page = 1, pageSize = ENTRY_PAGE_SIZE }: EntryPageOpts = {}
+): Promise<EntryPage> {
+  const size = Math.min(Math.max(Math.trunc(pageSize) || ENTRY_PAGE_SIZE, 1), MAX_ENTRY_PAGE_SIZE);
+  const where = entryWhere(opts);
+  const [total, sums] = await Promise.all([
+    db.moneyEntry.count({ where }),
+    db.moneyEntry.groupBy({ by: ["currency", "direction"], where, _sum: { amount: true } }),
+  ]);
+  const lastPage = Math.max(Math.ceil(total / size), 1);
+  const current = Math.min(Math.max(Math.trunc(page) || 1, 1), lastPage);
+  const rows = await db.moneyEntry.findMany({
+    where,
+    orderBy: entryOrderBy(opts.sortBy, opts.sortDir),
+    include: ENTRY_INCLUDE,
+    skip: (current - 1) * size,
+    take: size,
+  });
+  return {
+    rows: rows.map(serializeEntry),
+    total,
+    page: current,
+    pageSize: size,
+    totalsByCurrency: foldCurrencyTotals(
+      sums.map((s) => ({
+        currency: s.currency,
+        direction: s.direction,
+        amount: toNum(s._sum.amount ?? 0),
+      }))
+    ),
+  };
 }
 
 export async function getEntry(id: string): Promise<MoneyEntryRow | null> {

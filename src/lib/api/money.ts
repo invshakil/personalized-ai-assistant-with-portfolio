@@ -8,6 +8,7 @@ import type {
   MoneyCategoryRow,
   MoneyCategoryKind,
   MoneyEntryRow,
+  EntryPage,
   MoneyEntryDirection,
   MoneyEntryMethod,
   BeneficiaryRow,
@@ -251,6 +252,9 @@ export const moneyApi = {
   // Entries (ledger)
   listEntries: (filters: EntryFilters = {}) =>
     apiGet<MoneyEntryRow[]>(`/money/entries${qs({ ...filters })}`),
+  /** One page of the ledger, with the count and totals over every matching entry. */
+  listEntriesPage: (filters: EntryFilters, page: number, pageSize: number) =>
+    apiGet<EntryPage>(`/money/entries${qs({ ...filters, page, pageSize })}`),
   /** Download URL for the filtered ledger as CSV or PDF (open with window.open). */
   entriesExportUrl: (filters: EntryFilters, format: "csv" | "pdf") =>
     downloadUrl("/money/entries/export", { ...filters, format }),

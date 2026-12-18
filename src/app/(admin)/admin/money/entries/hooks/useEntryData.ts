@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moneyApi, type EntryFilters } from "@/lib/api/money";
-import type { MoneyAccountRow, MoneyCategoryRow, MoneyEntryRow, BeneficiaryRow } from "@/types";
-import { DEFAULT_PERIOD, type DirFilter, type SortBy, type SortDir } from "../types";
+import type { MoneyAccountRow, MoneyCategoryRow, EntryPage, BeneficiaryRow } from "@/types";
+import { DEFAULT_PERIOD, PAGE_SIZE, type DirFilter, type SortBy, type SortDir } from "../types";
 
 interface Filters {
   hasCustomRange: boolean;
@@ -15,9 +15,14 @@ interface Filters {
   q: string;
   sortBy: SortBy;
   sortDir: SortDir;
+  page: number;
+  setParams: (patch: Record<string, string | undefined>) => void;
 }
 
-/** Fetches ledger entries (filtered) plus reference data (accounts/categories/beneficiaries). */
+/**
+ * Fetches one page of ledger entries (filtered), with the count and totals over
+ * every match, plus reference data (accounts/categories/beneficiaries).
+ */
 export function useEntryData(filters: Filters) {
   const {
     hasCustomRange,
@@ -31,9 +36,11 @@ export function useEntryData(filters: Filters) {
     q,
     sortBy,
     sortDir,
+    page,
+    setParams,
   } = filters;
 
-  const [entries, setEntries] = useState<MoneyEntryRow[]>([]);
+  const [pageData, setPageData] = useState<EntryPage | null>(null);
   const [accounts, setAccounts] = useState<MoneyAccountRow[]>([]);
   const [categories, setCategories] = useState<MoneyCategoryRow[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRow[]>([]);
@@ -67,14 +74,28 @@ export function useEntryData(filters: Filters) {
     ]
   );
 
+  // Only the latest request may land: clicking page 2 then page 3 quickly must
+  // not leave page 2's rows on screen under a ?page=3 URL.
+  const latestRequest = useRef(0);
   const loadEntries = useCallback(async () => {
+    const id = ++latestRequest.current;
     setLoading(true);
     try {
-      setEntries((await moneyApi.listEntries(activeFilters)) ?? []);
+      const next = await moneyApi.listEntriesPage(activeFilters, page, PAGE_SIZE);
+      if (id === latestRequest.current) setPageData(next ?? null);
     } finally {
-      setLoading(false);
+      if (id === latestRequest.current) setLoading(false);
     }
-  }, [activeFilters]);
+  }, [activeFilters, page]);
+
+  // The server serves the last page for a page past the end (a typed URL, or
+  // the last row of the last page deleted): bring the URL in line with it.
+  const servedPage = pageData?.page;
+  useEffect(() => {
+    if (servedPage !== undefined && servedPage !== page) {
+      setParams({ page: servedPage === 1 ? undefined : String(servedPage) });
+    }
+  }, [servedPage, page, setParams]);
 
   const loadRefData = useCallback(async () => {
     const [acc, cat, ppl] = await Promise.all([
@@ -99,33 +120,20 @@ export function useEntryData(filters: Filters) {
     [accounts]
   );
 
-  // Totals for the currently-filtered set, split BY CURRENCY (can't add $ to ৳).
-  // The list is unpaged, so these are exact.
-  const totalsByCurrency = useMemo(() => {
-    const m = new Map<string, { income: number; expense: number }>();
-    for (const e of entries) {
-      if (e.direction === "TRANSFER") continue; // excluded from income/expense
-      const c = m.get(e.currency) ?? { income: 0, expense: 0 };
-      if (e.direction === "CREDIT") c.income += e.amount;
-      else c.expense += e.amount;
-      m.set(e.currency, c);
-    }
-    // BDT first, then others alphabetically.
-    return [...m.entries()]
-      .map(([currency, v]) => ({ currency, ...v, net: v.income - v.expense }))
-      .sort((a, b) =>
-        a.currency === "BDT" ? -1 : b.currency === "BDT" ? 1 : a.currency.localeCompare(b.currency)
-      );
-  }, [entries]);
-
   return {
-    entries,
+    /** True until the first page arrives; later loads keep the old rows on screen. */
+    firstLoad: loading && !pageData,
+    entries: pageData?.rows ?? [],
+    total: pageData?.total ?? 0,
+    page: pageData?.page ?? page,
+    pageSize: pageData?.pageSize ?? PAGE_SIZE,
+    // Server-side, over every matching entry: exact whatever page is shown.
+    totalsByCurrency: pageData?.totalsByCurrency ?? [],
     accounts,
     categories,
     beneficiaries,
     loading,
     accountName,
-    totalsByCurrency,
     activeFilters,
     reload: loadEntries,
     reloadRefData: loadRefData,

@@ -1,16 +1,11 @@
 import StatStrip, { type StatItem } from "@/components/admin/StatStrip";
+import type { EntryCurrencyTotal } from "@/types";
 import { fmtCurrency } from "../../format";
 
-interface CurrencyTotal {
-  currency: string;
-  income: number;
-  expense: number;
-  net: number;
-}
-
 interface EntrySummaryProps {
+  /** Every entry matching the filters, across all pages. */
   entriesCount: number;
-  totalsByCurrency: CurrencyTotal[];
+  totalsByCurrency: EntryCurrencyTotal[];
 }
 
 /** The filtered ledger's totals: how many entries, and in, out and net per currency. */

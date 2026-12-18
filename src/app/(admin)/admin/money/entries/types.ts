@@ -29,6 +29,9 @@ export type DirFilter = "ALL" | "CREDIT" | "DEBIT" | "TRANSFER";
 export type SortBy = "date" | "amount" | "category";
 export type SortDir = "asc" | "desc";
 
+/** Ledger rows per page. The server caps any page at 500. */
+export const PAGE_SIZE = 100;
+
 // Reverse of MONEY_RANGE_PERIOD: dateRange token → UI preset key.
 export const PERIOD_TO_RANGE = Object.fromEntries(
   (Object.keys(MONEY_RANGE_PERIOD) as MoneyRange[]).map((r) => [MONEY_RANGE_PERIOD[r], r])
