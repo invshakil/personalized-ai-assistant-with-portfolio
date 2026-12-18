@@ -29,7 +29,8 @@ export function useEntryFilters() {
   const q = searchParams.get("q") ?? "";
   const sortBy = (searchParams.get("sort") as SortBy | null) ?? "date";
   const sortDir = (searchParams.get("order") as SortDir | null) ?? "desc";
-  const page = Math.max(Math.trunc(Number(searchParams.get("page"))) || 1, 1);
+  const pageParam = Number(searchParams.get("page"));
+  const page = Number.isFinite(pageParam) && pageParam >= 1 ? Math.trunc(pageParam) : 1;
 
   const hasCustomRange = Boolean(from || to);
   const activePreset: MoneyRange | "CUSTOM" = hasCustomRange

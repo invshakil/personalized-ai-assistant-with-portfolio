@@ -128,16 +128,17 @@ export default function EntriesPage() {
         onClearFilters={filters.clearFilters}
       />
 
-      {!data.loading && (
+      {!data.firstLoad && (
         <EntrySummary entriesCount={data.total} totalsByCurrency={data.totalsByCurrency} />
       )}
 
-      {data.loading ? (
+      {data.firstLoad ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
           <CircularProgress />
         </Box>
       ) : (
         <EntryTable
+          loading={data.loading}
           entries={data.entries}
           hasActiveFilters={filters.hasActiveFilters}
           hasCustomRange={filters.hasCustomRange}
@@ -153,7 +154,7 @@ export default function EntriesPage() {
         />
       )}
 
-      {!data.loading && (
+      {!data.firstLoad && (
         <EntryPagination
           page={data.page}
           pageSize={data.pageSize}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moneyApi, type EntryFilters } from "@/lib/api/money";
 import type { MoneyAccountRow, MoneyCategoryRow, EntryPage, BeneficiaryRow } from "@/types";
 import { DEFAULT_PERIOD, PAGE_SIZE, type DirFilter, type SortBy, type SortDir } from "../types";
@@ -16,6 +16,7 @@ interface Filters {
   sortBy: SortBy;
   sortDir: SortDir;
   page: number;
+  setParams: (patch: Record<string, string | undefined>) => void;
 }
 
 /**
@@ -36,6 +37,7 @@ export function useEntryData(filters: Filters) {
     sortBy,
     sortDir,
     page,
+    setParams,
   } = filters;
 
   const [pageData, setPageData] = useState<EntryPage | null>(null);
@@ -72,14 +74,28 @@ export function useEntryData(filters: Filters) {
     ]
   );
 
+  // Only the latest request may land: clicking page 2 then page 3 quickly must
+  // not leave page 2's rows on screen under a ?page=3 URL.
+  const latestRequest = useRef(0);
   const loadEntries = useCallback(async () => {
+    const id = ++latestRequest.current;
     setLoading(true);
     try {
-      setPageData((await moneyApi.listEntriesPage(activeFilters, page, PAGE_SIZE)) ?? null);
+      const next = await moneyApi.listEntriesPage(activeFilters, page, PAGE_SIZE);
+      if (id === latestRequest.current) setPageData(next ?? null);
     } finally {
-      setLoading(false);
+      if (id === latestRequest.current) setLoading(false);
     }
   }, [activeFilters, page]);
+
+  // The server serves the last page for a page past the end (a typed URL, or
+  // the last row of the last page deleted): bring the URL in line with it.
+  const servedPage = pageData?.page;
+  useEffect(() => {
+    if (servedPage !== undefined && servedPage !== page) {
+      setParams({ page: servedPage === 1 ? undefined : String(servedPage) });
+    }
+  }, [servedPage, page, setParams]);
 
   const loadRefData = useCallback(async () => {
     const [acc, cat, ppl] = await Promise.all([
@@ -105,6 +121,8 @@ export function useEntryData(filters: Filters) {
   );
 
   return {
+    /** True until the first page arrives; later loads keep the old rows on screen. */
+    firstLoad: loading && !pageData,
     entries: pageData?.rows ?? [],
     total: pageData?.total ?? 0,
     page: pageData?.page ?? page,

@@ -15,6 +15,8 @@ import EntryTableRow from "./EntryTableRow";
 
 interface EntryTableProps {
   entries: MoneyEntryRow[];
+  /** A newer page or filter is loading: the rows shown are about to be replaced. */
+  loading?: boolean;
   hasActiveFilters: boolean;
   hasCustomRange: boolean;
   sortBy: SortBy;
@@ -30,6 +32,7 @@ interface EntryTableProps {
 
 export default function EntryTable({
   entries,
+  loading = false,
   hasActiveFilters,
   hasCustomRange,
   sortBy,
@@ -43,7 +46,11 @@ export default function EntryTable({
   onAccountClick,
 }: EntryTableProps) {
   return (
-    <TableContainer component={Card}>
+    <TableContainer
+      component={Card}
+      aria-busy={loading}
+      sx={{ opacity: loading ? 0.55 : 1, transition: "opacity 120ms" }}
+    >
       <Table size="small" sx={mobileCardTableSx}>
         <EntryTableHead sortBy={sortBy} sortDir={sortDir} onToggleSort={onToggleSort} />
         <TableBody>

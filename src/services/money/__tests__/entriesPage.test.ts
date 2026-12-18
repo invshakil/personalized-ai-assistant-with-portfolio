@@ -119,6 +119,21 @@ test("getEntriesPage: pages cover every row once, and the totals cover all pages
   assert.equal(new Set(seen).size, 6, "no row repeated or skipped across pages");
 });
 
+test("getEntriesPage: the count and totals follow the filters", async () => {
+  const debits = await getEntriesPage({ accountIds: [accId], direction: "DEBIT" }, { pageSize: 2 });
+  assert.equal(debits.total, 3);
+  assert.deepEqual(debits.totalsByCurrency, [
+    { currency: "BDT", income: 0, expense: 300, net: -300 },
+  ]);
+  const searched = await getEntriesPage({ accountIds: [accId], q: `${TAG} income` });
+  assert.equal(searched.total, 2);
+  assert.deepEqual(searched.totalsByCurrency, [
+    { currency: "BDT", income: 1000, expense: 0, net: 1000 },
+  ]);
+  const usd = await getEntriesPage({ accountIds: [accId], currencies: ["USD"] });
+  assert.deepEqual([usd.total, usd.totalsByCurrency.length], [0, 0]);
+});
+
 test("getEntriesPage: a page past the end serves the last page", async () => {
   const p = await getEntriesPage({ accountIds: [accId] }, { page: 99, pageSize: 4 });
   assert.equal(p.page, 2);
