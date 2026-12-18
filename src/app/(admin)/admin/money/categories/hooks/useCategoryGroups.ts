@@ -23,6 +23,8 @@ const BLANK: GroupForm = { name: "", categoryIds: [] };
 export function useCategoryGroups(openConfirm: OpenConfirm, categories: MoneyCategoryRow[]) {
   const [groups, setGroups] = useState<MoneyCategoryGroupRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<GroupForm>(BLANK);
@@ -45,6 +47,10 @@ export function useCategoryGroups(openConfirm: OpenConfirm, categories: MoneyCat
     setLoading(true);
     try {
       setGroups((await moneyApi.listCategoryGroups()) ?? []);
+      setLoadError(null);
+      setLoaded(true);
+    } catch (e: unknown) {
+      setLoadError(e instanceof Error ? e.message : "Could not load the groups");
     } finally {
       setLoading(false);
     }
@@ -98,6 +104,9 @@ export function useCategoryGroups(openConfirm: OpenConfirm, categories: MoneyCat
   return {
     groups,
     loading,
+    /** True once the first list has arrived; later reloads keep the card on screen. */
+    loaded,
+    loadError,
     load,
     categoryOptions,
     categoryName,

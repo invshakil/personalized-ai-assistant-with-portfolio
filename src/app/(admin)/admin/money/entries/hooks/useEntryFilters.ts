@@ -76,16 +76,17 @@ export function useEntryFilters() {
     Boolean(q);
 
   // Changing the type may invalidate the selected category — clear it if so.
+  // Transfers have no category, so Transfer clears categories and groups (their
+  // selects are disabled then, and could not be cleared by hand).
   const onTypeChange = (next: DirFilter, categories: MoneyCategoryRow[]) => {
     const patch: Record<string, string | undefined> = { type: next === "ALL" ? undefined : next };
-    if (categoryFilter.length > 0) {
+    if (next === "TRANSFER") {
+      patch.category = undefined;
+      patch.group = undefined;
+    } else if (categoryFilter.length > 0) {
       const validIds = categoryFilter.filter((id) => {
         const kind = categories.find((c) => c.id === id)?.kind;
-        return (
-          next === "ALL" ||
-          next === "TRANSFER" ||
-          kind === (next === "CREDIT" ? "INCOME" : "EXPENSE")
-        );
+        return next === "ALL" || kind === (next === "CREDIT" ? "INCOME" : "EXPENSE");
       });
       if (validIds.length !== categoryFilter.length) {
         patch.category = validIds.length ? validIds.join(",") : undefined;

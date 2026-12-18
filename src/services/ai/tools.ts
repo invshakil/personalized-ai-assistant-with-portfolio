@@ -749,14 +749,18 @@ async function moneyCategoryId(name: string): Promise<string> {
     );
   return found.id;
 }
-async function moneyCategoryGroupId(name: string): Promise<string> {
+/** Resolve group names to ids with one read of the groups. */
+async function moneyCategoryGroupIds(names: string[]): Promise<string[]> {
+  if (names.length === 0) return [];
   const groups = await getCategoryGroups();
-  const found = groups.find((g) => g.name.toLowerCase() === name.toLowerCase());
-  if (!found)
-    throw new Error(
-      `No category group named "${name}". Available: ${groups.map((g) => g.name).join(", ") || "none"}`
-    );
-  return found.id;
+  return names.map((name) => {
+    const found = groups.find((g) => g.name.toLowerCase() === name.toLowerCase());
+    if (!found)
+      throw new Error(
+        `No category group named "${name}". Available: ${groups.map((g) => g.name).join(", ") || "none"}`
+      );
+    return found.id;
+  });
 }
 async function moneyAccountId(name: string): Promise<string> {
   const accts = await listAccountsWithBalances();
@@ -898,7 +902,7 @@ const handlers: Record<string, (input: ToolInput) => Promise<unknown>> = {
     const [categoryIds, accountIds, groupIds] = await Promise.all([
       Promise.all(categoryNames.map((n) => moneyCategoryId(n))),
       Promise.all(accountNames.map((n) => moneyAccountId(n))),
-      Promise.all(groupNames.map((n) => moneyCategoryGroupId(n))),
+      moneyCategoryGroupIds(groupNames),
     ]);
     return getMoneyEntries({
       ...range(i),

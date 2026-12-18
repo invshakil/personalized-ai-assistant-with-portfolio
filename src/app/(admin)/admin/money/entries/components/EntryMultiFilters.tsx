@@ -28,8 +28,9 @@ export default function EntryMultiFilters({
 }: EntryMultiFiltersProps) {
   return (
     <>
-      {/* A group picks all of its categories; any categories picked below are added. */}
-      {groupSelectOptions.length > 0 && (
+      {/* A group picks all of its categories; any categories picked below are added.
+          Shown while a group is set even if none are left, so it can be cleared. */}
+      {(groupSelectOptions.length > 0 || groupFilter.length > 0) && (
         <MultiSearchableSelect
           label="Group"
           value={groupFilter}

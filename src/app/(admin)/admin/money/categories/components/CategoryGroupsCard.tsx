@@ -1,10 +1,11 @@
-import NextLink from "next/link";
-import { Box, Button, Card, Chip, IconButton, Link, Tooltip, Typography } from "@mui/material";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Alert, Box, Button, Card, Typography } from "@mui/material";
+import { Plus } from "lucide-react";
+import CategoryGroupItem from "./CategoryGroupItem";
 import type { MoneyCategoryGroupRow } from "@/types";
 
 interface Props {
   groups: MoneyCategoryGroupRow[];
+  error: string | null;
   /** Category id → name, for the chips. */
   categoryName: (id: string) => string;
   onAdd: () => void;
@@ -12,11 +13,10 @@ interface Props {
   onDelete: (g: MoneyCategoryGroupRow) => void;
 }
 
-const SHOWN = 6;
-
 /** The category groups: each with its categories and a link to its entries in the Ledger. */
 export default function CategoryGroupsCard({
   groups,
+  error,
   categoryName,
   onAdd,
   onEdit,
@@ -37,56 +37,19 @@ export default function CategoryGroupsCard({
           Add group
         </Button>
       </Box>
+      {error && (
+        <Alert severity="error" sx={{ mt: 1.5 }}>
+          {error}
+        </Alert>
+      )}
       {groups.map((g) => (
-        <Box
+        <CategoryGroupItem
           key={g.id}
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            py: 1,
-            borderTop: 1,
-            borderColor: "divider",
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Link
-              component={NextLink}
-              href={`/admin/money/entries?group=${g.id}&period=all`}
-              underline="hover"
-              sx={{ fontWeight: 600 }}
-              title="View this group's entries in the Ledger"
-            >
-              {g.name}
-            </Link>
-            <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              {g.categoryIds.length} {g.categoryIds.length === 1 ? "category" : "categories"}
-            </Typography>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
-              {g.categoryIds.slice(0, SHOWN).map((id) => (
-                <Chip key={id} size="small" variant="outlined" label={categoryName(id)} />
-              ))}
-              {g.categoryIds.length > SHOWN && (
-                <Chip size="small" label={`+${g.categoryIds.length - SHOWN} more`} />
-              )}
-            </Box>
-          </Box>
-          <Tooltip title="Edit group">
-            <IconButton size="small" aria-label={`Edit ${g.name}`} onClick={() => onEdit(g)}>
-              <Pencil size={14} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete group">
-            <IconButton
-              size="small"
-              color="error"
-              aria-label={`Delete ${g.name}`}
-              onClick={() => onDelete(g)}
-            >
-              <Trash2 size={14} />
-            </IconButton>
-          </Tooltip>
-        </Box>
+          group={g}
+          categoryName={categoryName}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       ))}
     </Card>
   );

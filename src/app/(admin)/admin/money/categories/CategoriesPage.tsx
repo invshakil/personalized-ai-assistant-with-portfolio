@@ -38,9 +38,10 @@ export default function CategoriesPage() {
     <Box>
       <PageHeader title="Categories" subtitle="Income & expense categories for your ledger" />
 
-      {!groups.loading && (
+      {(groups.loaded || groups.loadError) && (
         <CategoryGroupsCard
           groups={groups.groups}
+          error={groups.loadError}
           categoryName={groups.categoryName}
           onAdd={groups.openAdd}
           onEdit={groups.openEdit}

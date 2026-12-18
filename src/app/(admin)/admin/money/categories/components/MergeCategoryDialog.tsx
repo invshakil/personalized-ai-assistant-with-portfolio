@@ -55,7 +55,7 @@ export default function MergeCategoryDialog({
       <DialogContent>
         <DialogContentText sx={{ color: "text.secondary", mb: 2 }}>
           {`Move all ${count} entr${count === 1 ? "y" : "ies"} from "${source.name}" into another ` +
-            `category. Only ${kindLabel} categories can receive them.`}
+            `${kindLabel} category, which also joins any groups "${source.name}" is in.`}
         </DialogContentText>
         <SearchableSelect
           label="Merge into"

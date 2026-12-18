@@ -7,6 +7,8 @@ import { Prisma } from "@prisma/client";
 import type { MoneyCategoryGroupRow } from "@/types";
 
 const MAX_NAME = 80;
+/** More than any real group needs, and far below Postgres's parameter limit. */
+const MAX_CATEGORIES = 500;
 
 function cleanName(name: unknown): string {
   const n = typeof name === "string" ? name.trim() : "";
@@ -18,7 +20,26 @@ function cleanName(name: unknown): string {
 /** Only string ids, once each. Anything else in a request body is dropped. */
 function cleanIds(ids: unknown): string[] {
   if (!Array.isArray(ids)) return [];
-  return [...new Set(ids.filter((x): x is string => typeof x === "string" && x.length > 0))];
+  const clean = [...new Set(ids.filter((x): x is string => typeof x === "string" && x.length > 0))];
+  if (clean.length > MAX_CATEGORIES) {
+    throw new Error(`A group can hold at most ${MAX_CATEGORIES} categories.`);
+  }
+  return clean;
+}
+
+/**
+ * Names are unique ignoring case: "Renovation" and "renovation" would look the
+ * same in a filter, and the AI looks groups up by name without case.
+ */
+async function assertNameFree(name: string, exceptId?: string) {
+  const clash = await db.moneyCategoryGroup.findFirst({
+    where: {
+      name: { equals: name, mode: "insensitive" },
+      ...(exceptId && { id: { not: exceptId } }),
+    },
+    select: { id: true },
+  });
+  if (clash) throw new Error("A group with that name already exists.");
 }
 
 /** Every id must name a real category, or the save is refused with the count missing. */
@@ -66,6 +87,7 @@ export interface CategoryGroupInput {
 export async function createCategoryGroup(input: CategoryGroupInput) {
   const name = cleanName(input.name);
   const ids = cleanIds(input.categoryIds);
+  await assertNameFree(name);
   await assertCategoriesExist(ids);
   try {
     const g = await db.moneyCategoryGroup.create({
@@ -82,6 +104,7 @@ export async function createCategoryGroup(input: CategoryGroupInput) {
 export async function updateCategoryGroup(id: string, input: CategoryGroupInput) {
   const name = input.name === undefined ? undefined : cleanName(input.name);
   const ids = input.categoryIds === undefined ? undefined : cleanIds(input.categoryIds);
+  if (name) await assertNameFree(name, id);
   if (ids) await assertCategoriesExist(ids);
   try {
     const g = await db.moneyCategoryGroup.update({
@@ -102,14 +125,4 @@ export async function updateCategoryGroup(id: string, input: CategoryGroupInput)
 export async function deleteCategoryGroup(id: string) {
   await db.moneyCategoryGroup.delete({ where: { id } });
   return { deleted: true };
-}
-
-/** The category ids in any of these groups: what a group filter means. */
-export async function categoryIdsInGroups(groupIds: string[]): Promise<string[]> {
-  if (groupIds.length === 0) return [];
-  const rows = await db.moneyCategory.findMany({
-    where: { groups: { some: { id: { in: groupIds } } } },
-    select: { id: true },
-  });
-  return rows.map((r) => r.id);
 }

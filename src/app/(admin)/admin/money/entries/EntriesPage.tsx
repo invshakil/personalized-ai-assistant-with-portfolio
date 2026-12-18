@@ -56,7 +56,10 @@ export default function EntriesPage() {
   const formsReady = !data.loading && entryDrawer.defaultsLoaded;
 
   const handleTypeChange = (next: DirFilter) => filters.onTypeChange(next, data.categories);
-  const handleCategoryClick = (categoryId: string) => filters.setParams({ category: categoryId });
+  // A row's category narrows to that category alone: a group left in place
+  // would keep the whole group, since groups and categories add up.
+  const handleCategoryClick = (categoryId: string) =>
+    filters.setParams({ category: categoryId, group: undefined });
   const handleAccountClick = (accountId: string) => filters.setParams({ account: accountId });
   const handlePageChange = (page: number) => {
     filters.setParams({ page: page === 1 ? undefined : String(page) });
